@@ -16,13 +16,19 @@ namespace Masar.Game
     /// - the baked ambient light, reflection probes and fog are tinted and dimmed to match;
     /// - street-lamp heads glow, and a pool of real spot lights follows the camera to the nearest
     ///   street lamps (city map); the player's headlights come on.
-    /// Day restores exactly what the scene was built with.
+    /// Weather (M4-1) changes the same lighting on top of the time of day: haze, dust and rain dim
+    /// and tint the sun, pull the sky towards a flat or clouded colour of the same brightness, and
+    /// thicken and tint the fog. Rain, wet roads and their sound are in <see cref="WeatherEffects"/>.
+    /// Clear day restores exactly what the scene was built with.
     /// </summary>
     public sealed class TimeOfDay : MonoBehaviour
     {
         public enum Mode { Day = 0, Sunset = 1, Night = 2 }
 
         public Mode Current { get; private set; } = Mode.Day;
+        public Weather CurrentWeather { get; private set; } = Weather.Clear;
+        /// <summary>Rain, wet roads and their sound (created on the first Apply).</summary>
+        public WeatherEffects Effects => _effects;
         public int LampCount => _lamps.Count;
         public int LitLamps { get; private set; }
 
@@ -37,6 +43,89 @@ namespace Masar.Game
             public float reflections;  // scale of probe and sky reflections
             public Color lampEmission;
             public float lampLight;    // spot light intensity, 0 = lamps off
+            public float fogDensity;   // scale of the scene's fog density
+            public float clouds;       // cloud cover drawn by the sky (0..1)
+            public Color cloudColor;
+            public float shadows;      // sun shadow strength
+        }
+
+        /// <summary>How a weather changes a time of day's look.</summary>
+        struct WeatherMod
+        {
+            public float sun;           // sun intensity scale
+            public Color sunTint;
+            public float overcast;      // 0..1: sky pulled towards `sky` at the same brightness
+            public Color sky;
+            public float disc;          // scale of the sun disc and glow
+            public float ambient;       // ambient light scale
+            public Color ambientTint;
+            public Color fog;           // fog tint (brightness kept from the time of day)
+            public float fogBlend, fogLevel, fogDensity;
+            public float clouds, stars, shadows;
+            public float reflections;   // scale of probe and sky reflections (the baked probes hold a clear sky)
+        }
+
+        static readonly WeatherMod HazeMod = new WeatherMod
+        {
+            sun = 0.8f, sunTint = new Color(1f, 0.95f, 0.86f), overcast = 0.5f, sky = new Color(0.86f, 0.84f, 0.78f), disc = 0.5f,
+            ambient = 0.95f, ambientTint = new Color(1f, 0.98f, 0.93f), fog = new Color(0.84f, 0.80f, 0.72f), fogBlend = 0.7f, fogLevel = 1f,
+            fogDensity = 2.6f, clouds = 0f, stars = 0.3f, shadows = 0.8f, reflections = 0.85f,
+        };
+
+        static readonly WeatherMod DustMod = new WeatherMod
+        {
+            sun = 0.38f, sunTint = new Color(1f, 0.72f, 0.45f), overcast = 0.92f, sky = new Color(0.82f, 0.60f, 0.38f), disc = 0.2f,
+            ambient = 0.85f, ambientTint = new Color(1f, 0.84f, 0.64f), fog = new Color(0.76f, 0.57f, 0.37f), fogBlend = 1f, fogLevel = 0.9f,
+            fogDensity = 6.5f, clouds = 0f, stars = 0f, shadows = 0.45f, reflections = 0.6f,
+        };
+
+        static readonly WeatherMod RainMod = new WeatherMod
+        {
+            sun = 0.14f, sunTint = new Color(0.86f, 0.92f, 1f), overcast = 1f, sky = new Color(0.60f, 0.63f, 0.68f), disc = 0f,
+            ambient = 0.72f, ambientTint = new Color(0.92f, 0.96f, 1.04f), fog = new Color(0.56f, 0.59f, 0.63f), fogBlend = 0.9f, fogLevel = 0.8f,
+            fogDensity = 3.2f, clouds = 0.85f, stars = 0f, shadows = 0.3f, reflections = 0.8f,
+        };
+
+        /// <summary>The day as a procedural look, used only under a weather (clear day keeps the scene's own sky).</summary>
+        Look DayLook()
+        {
+            Vector3 toSun = _sun != null ? -(_sunRot * Vector3.forward) : new Vector3(0.3f, 0.8f, 0.3f).normalized;
+            return new Look
+            {
+                sunAzimuth = Mathf.Atan2(toSun.x, toSun.z) * Mathf.Rad2Deg, sunElevation = Mathf.Asin(Mathf.Clamp(toSun.y, -1f, 1f)) * Mathf.Rad2Deg,
+                sunIntensity = _sun != null ? _sunIntensity : 1.5f, sunColor = _sun != null ? _sunColor : Color.white,
+                zenith = new Color(0.20f, 0.38f, 0.72f), horizon = new Color(0.66f, 0.74f, 0.84f), ground = new Color(0.36f, 0.31f, 0.26f),
+                glow = new Color(1f, 0.95f, 0.85f), disc = 30f, discSize = 0.99975f, glowPower = 12f, glowIntensity = 0.6f, stars = 0f,
+                ambient = Color.white, fog = _fogColor, reflections = 1f, lampEmission = Color.black, lampLight = 0f,
+                fogDensity = 1f, shadows = 1f,
+            };
+        }
+
+        static float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
+        static Look WithWeather(Look k, WeatherMod w)
+        {
+            k.sunIntensity *= w.sun;
+            k.sunColor = Mul(k.sunColor, w.sunTint);
+            float level = Lum(k.horizon);
+            Color sky = w.sky * (level / Mathf.Max(1e-4f, Lum(w.sky)));
+            k.zenith = Color.Lerp(k.zenith, sky * 0.82f, w.overcast);
+            k.horizon = Color.Lerp(k.horizon, sky, w.overcast);
+            k.ground = Color.Lerp(k.ground, sky * 0.45f, w.overcast);
+            k.glow = Mul(k.glow, w.sunTint);
+            k.disc *= w.disc;
+            k.glowIntensity *= Mathf.Lerp(w.disc, 1f, 0.3f) * (w.overcast >= 1f ? 0.25f : 1f);
+            k.stars *= w.stars;
+            k.ambient = Mul(k.ambient, w.ambientTint) * w.ambient;
+            k.ambient.a = 1f;
+            Color fog = w.fog * (Lum(k.fog) / Mathf.Max(1e-4f, Lum(w.fog)) * w.fogLevel);
+            k.fog = Color.Lerp(k.fog, fog, w.fogBlend);
+            k.fogDensity *= w.fogDensity;
+            k.clouds = w.clouds;
+            k.cloudColor = sky * 0.9f;
+            k.shadows *= w.shadows;
+            k.reflections *= w.reflections;
+            return k;
         }
 
         static readonly Look SunsetLook = new Look
@@ -45,7 +134,7 @@ namespace Masar.Game
             zenith = new Color(0.10f, 0.17f, 0.36f), horizon = new Color(1.00f, 0.52f, 0.26f), ground = new Color(0.22f, 0.15f, 0.10f),
             glow = new Color(1f, 0.48f, 0.18f), disc = 22f, discSize = 0.9996f, glowPower = 6f, glowIntensity = 1.2f, stars = 0f,
             ambient = new Color(0.62f, 0.46f, 0.40f), fog = new Color(0.82f, 0.52f, 0.34f), reflections = 0.55f,
-            lampEmission = new Color(2.2f, 1.9f, 1.5f), lampLight = 0f,
+            lampEmission = new Color(2.2f, 1.9f, 1.5f), lampLight = 0f, fogDensity = 1f, shadows = 1f,
         };
 
         static readonly Look NightLook = new Look
@@ -54,7 +143,7 @@ namespace Masar.Game
             zenith = new Color(0.004f, 0.006f, 0.014f), horizon = new Color(0.045f, 0.038f, 0.040f), ground = new Color(0.01f, 0.01f, 0.01f),
             glow = new Color(0.75f, 0.80f, 0.95f), disc = 4f, discSize = 0.99988f, glowPower = 60f, glowIntensity = 0.04f, stars = 0.5f,
             ambient = new Color(0.08f, 0.085f, 0.11f), fog = new Color(0.035f, 0.032f, 0.034f), reflections = 0.08f,
-            lampEmission = new Color(7.5f, 6.4f, 5.0f), lampLight = 110f,
+            lampEmission = new Color(7.5f, 6.4f, 5.0f), lampLight = 110f, fogDensity = 1f, shadows = 1f,
         };
 
         // ---- the scene as built (day)
@@ -62,11 +151,12 @@ namespace Masar.Game
         Light _sun;
         Quaternion _sunRot;
         Color _sunColor;
-        float _sunIntensity, _reflectionIntensity;
+        float _sunIntensity, _reflectionIntensity, _sunShadows = 1f, _fogDensity;
         Material _daySky;
         SphericalHarmonicsL2 _ambient;
         Color _ambSky, _ambEquator, _ambGround;
         Color _fogColor;
+        WeatherEffects _effects;
         readonly List<(ReflectionProbe probe, float intensity)> _probes = new List<(ReflectionProbe, float)>();
         Material _sky;
 
@@ -103,7 +193,8 @@ namespace Masar.Game
             if (_sun == null)
                 foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
                     if (l.type == LightType.Directional) { _sun = l; break; }
-            if (_sun != null) { _sunRot = _sun.transform.rotation; _sunColor = _sun.color; _sunIntensity = _sun.intensity; }
+            if (_sun != null) { _sunRot = _sun.transform.rotation; _sunColor = _sun.color; _sunIntensity = _sun.intensity; _sunShadows = _sun.shadowStrength; }
+            _fogDensity = RenderSettings.fogDensity;
             _daySky = RenderSettings.skybox;
             _ambient = RenderSettings.ambientProbe;
             _ambSky = RenderSettings.ambientSkyColor; _ambEquator = RenderSettings.ambientEquatorColor; _ambGround = RenderSettings.ambientGroundColor;
@@ -187,23 +278,36 @@ namespace Masar.Game
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
         }
 
-        /// <summary>Applies a time of day. The car gets its headlights on at sunset and night.</summary>
-        public void Apply(Mode mode, VehicleController car)
+        /// <summary>
+        /// Applies a time of day and a weather. Headlights come on at sunset and night, and by day
+        /// in dust and rain (low visibility).
+        /// </summary>
+        public void Apply(Mode mode, Weather weather, VehicleController car)
         {
             Capture();
             Current = mode;
+            CurrentWeather = weather;
             _car = car;
-            if (mode == Mode.Day) Restore();
-            else Set(mode == Mode.Sunset ? SunsetLook : NightLook);
-            TrafficCar.LightsOn = mode != Mode.Day;
+            if (mode == Mode.Day && weather == Weather.Clear) Restore();
+            else
+            {
+                var look = mode == Mode.Day ? DayLook() : mode == Mode.Sunset ? SunsetLook : NightLook;
+                if (weather != Weather.Clear) look = WithWeather(look, weather == Weather.Haze ? HazeMod : weather == Weather.Dust ? DustMod : RainMod);
+                Set(look);
+            }
+            bool lights = mode != Mode.Day || weather == Weather.Dust || weather == Weather.Rain;
+            TrafficCar.LightsOn = lights;
             var vis = car != null ? car.GetComponent<VehicleVisuals>() : null;
-            if (vis != null) vis.SetHeadlights(mode != Mode.Day);
-            Debug.Log($"[MASAR] Time of day: {mode} ({_lamps.Count} street lamps, {_lampMats.Count / 2} lamp materials)");
+            if (vis != null) vis.SetHeadlights(lights);
+            if (_effects == null) _effects = gameObject.AddComponent<WeatherEffects>();
+            _effects.Apply(weather, mode, car);
+            Debug.Log($"[MASAR] Time of day: {mode}, weather {weather} ({_lamps.Count} street lamps, {_lampMats.Count / 2} lamp materials)");
         }
 
         void Restore()
         {
-            if (_sun != null) { _sun.transform.rotation = _sunRot; _sun.color = _sunColor; _sun.intensity = _sunIntensity; }
+            if (_sun != null) { _sun.transform.rotation = _sunRot; _sun.color = _sunColor; _sun.intensity = _sunIntensity; _sun.shadowStrength = _sunShadows; }
+            RenderSettings.fogDensity = _fogDensity;
             RenderSettings.skybox = _daySky;
             RenderSettings.ambientSkyColor = _ambSky; RenderSettings.ambientEquatorColor = _ambEquator; RenderSettings.ambientGroundColor = _ambGround;
             RenderSettings.ambientProbe = _ambient;
@@ -226,7 +330,9 @@ namespace Masar.Game
                 _sun.transform.rotation = Quaternion.LookRotation(-toSun, Vector3.up);
                 _sun.color = k.sunColor;
                 _sun.intensity = k.sunIntensity;
+                _sun.shadowStrength = _sunShadows * k.shadows;
             }
+            RenderSettings.fogDensity = _fogDensity * k.fogDensity;
             if (_sky == null)
             {
                 var sh = Resources.Load<Shader>("Shaders/MasarSky");
@@ -245,6 +351,8 @@ namespace Masar.Game
                 _sky.SetFloat("_GlowPower", k.glowPower);
                 _sky.SetFloat("_GlowIntensity", k.glowIntensity);
                 _sky.SetFloat("_Stars", k.stars);
+                _sky.SetFloat("_Clouds", k.clouds);
+                _sky.SetColor("_CloudColor", k.cloudColor);
                 RenderSettings.skybox = _sky;
             }
             var amb = _ambient;

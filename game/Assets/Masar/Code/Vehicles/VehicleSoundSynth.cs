@@ -10,7 +10,7 @@ namespace Masar.Vehicles
     ///   Small per-cylinder differences give the engine its uneven character.
     /// - Turbo: a whine that rises with boost, and a blow-off hiss when the throttle closes on boost.
     /// - Tyres: squeal (a narrow, wandering tone plus band noise) from how far the tyres slide.
-    /// - Rolling noise and wind that grow with speed.
+    /// - Rolling noise and wind that grow with speed; on a wet road, tyre spray (M4-1).
     /// - Interior: a muffled mix (low-pass) with less wind, for the cockpit cameras.
     /// Pure C#, called on the audio thread; the parameters are plain fields written by the main
     /// thread and smoothed here per sample, so torn reads only ever cause tiny glitches.
@@ -26,6 +26,7 @@ namespace Masar.Vehicles
         public bool EngineRunning = true;
         public float SpeedMs;
         public float TyreSlip;        // 0..1 squeal amount
+        public float Wet;             // 0..1 road wetness: tyre spray hiss that grows with speed
         public bool Interior;
         public float Volume = 0.8f;
         /// <summary>0 = deterministic pulses (tests). The default gives the small cylinder-to-cylinder variation.</summary>
@@ -37,7 +38,8 @@ namespace Masar.Vehicles
         double _firePhase;
         int _cyl;
         float _pulseEnv, _pulseAmp;
-        Resonator _body, _pipe, _intake, _squealBand, _windBand;
+        Resonator _body, _pipe, _intake, _squealBand, _windBand, _sprayBand;
+        float _wet;
         float _rollLp, _rollLp2, _muffle1, _muffle2, _dc, _dcOut;
         double _whinePhase, _squealPhase;
         float _squealWander;
@@ -55,6 +57,7 @@ namespace Masar.Vehicles
             _intake.Set(_sr, 1500f, 2.5f);
             _squealBand.Set(_sr, 1050f, 6f);
             _windBand.Set(_sr, 900f, 0.7f);
+            _sprayBand.Set(_sr, 3200f, 0.6f);
         }
 
         float Noise() { _rng ^= _rng << 13; _rng ^= _rng >> 17; _rng ^= _rng << 5; return (_rng & 0xFFFFFF) / 8388608f - 1f; }
@@ -83,6 +86,7 @@ namespace Masar.Vehicles
                 _slip += (Mathf.Clamp01(TyreSlip) - _slip) * k;
                 _interior += ((Interior ? 1f : 0f) - _interior) * k;
                 _vol += (Mathf.Clamp01(Volume) - _vol) * k;
+                _wet += (Mathf.Clamp01(Wet) - _wet) * k;
                 _boost += (targetBoost - _boost) * kSlow;
 
                 // ---- engine: exhaust pulses at the firing frequency
@@ -141,9 +145,11 @@ namespace Masar.Vehicles
                 float roll = _rollLp2 * 1.4f * sp;
                 float windAmt = sp * sp * (1f - 0.65f * _interior);
                 float wind = _windBand.Process(Noise()) * 0.10f * windAmt;
+                // wet road: water thrown up by the tyres, a broadband hiss (louder than the dry roll)
+                float spray = _wet > 0.01f ? _sprayBand.Process(Noise()) * 0.16f * _wet * Mathf.Sqrt(sp) * Mathf.InverseLerp(0.5f, 4f, _speed) : 0f;
 
                 // ---- mix, interior muffling, DC block, soft clip
-                float ext = engine * 0.55f + turbo + squeal + roll + wind;
+                float ext = engine * 0.55f + turbo + squeal + roll + wind + spray;
                 _muffle1 += (ext - _muffle1) * muffleK;
                 _muffle2 += (_muffle1 - _muffle2) * muffleK;
                 float mix = Mathf.Lerp(ext, _muffle2 * 1.35f, _interior);

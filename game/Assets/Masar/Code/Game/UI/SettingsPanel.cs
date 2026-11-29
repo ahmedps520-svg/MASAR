@@ -50,7 +50,7 @@ namespace Masar.Game.UI
 
             // ---- sound
             Section(content, "Sound");
-            UIKit.SliderRow(content, "Car sound volume (engine, tyres, wind)", 0f, 1f, s.soundVolume, v => (v * 100f).ToString("F0") + "%",
+            UIKit.SliderRow(content, "Sound volume (engine, tyres, wind, rain)", 0f, 1f, s.soundVolume, v => (v * 100f).ToString("F0") + "%",
                 v => { s.soundVolume = v; SettingsStore.Save(); });
 
             // ---- world
@@ -58,6 +58,9 @@ namespace Masar.Game.UI
             UIKit.Segmented(content, "Time of day", new[] { "Day", "Sunset", "Night" },
                 () => s.timeOfDay,
                 i => { s.timeOfDay = i; SettingsStore.Save(); });
+            UIKit.Segmented(content, "Weather", new[] { "Clear", "Haze", "Dust", "Rain" },
+                () => s.weather,
+                i => { s.weather = i; SettingsStore.Save(); });
 
             // ---- city (generated maps)
             Section(content, "City");
@@ -67,6 +70,9 @@ namespace Masar.Game.UI
             UIKit.Segmented(content, "Pedestrians", new[] { "Off", "Few", "Normal", "Busy" },
                 () => s.pedestrianDensity,
                 i => { s.pedestrianDensity = i; SettingsStore.Save(); });
+            UIKit.Segmented(content, "Speed limits and traffic violations", new[] { "Show", "Hide" },
+                () => s.showViolations ? 0 : 1,
+                i => { s.showViolations = i == 0; SettingsStore.Save(); });
 
             // ---- camera (in-game only)
             if (rig != null)

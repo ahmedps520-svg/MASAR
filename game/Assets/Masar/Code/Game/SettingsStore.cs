@@ -24,6 +24,8 @@ namespace Masar.Game
         public int pedestrianDensity = 2;             // 0 off, 1 few, 2 normal, 3 busy
         public float soundVolume = 0.8f;              // 0..1, the car's synthesised sound
         public int timeOfDay = 0;                     // 0 day, 1 sunset, 2 night (city and test block)
+        public int weather = 0;                       // 0 clear, 1 haze, 2 dust, 3 rain
+        public bool showViolations = true;            // speed-limit sign and violation notices (city maps)
         public CameraModeSettings[] cameras;
         public InputCalibration keyboard = new InputCalibration();
         public InputCalibration gamepad = new InputCalibration { steerDeadzone = 0.08f, steerExponent = 1.4f };

@@ -35,7 +35,7 @@ namespace Masar.Game
         CollisionCounter _hits;
         long _peakFootprint = -1, _peakAlloc;
         string _label;
-        int _laneChanges0, _overlaps0;
+        int _laneChanges0, _overlaps0, _violations0;
         TransmissionKind _previousMode;
 
         /// <summary>Starts the drive. Returns false (with Report set) if the map has no lane graph.</summary>
@@ -59,6 +59,8 @@ namespace Masar.Game
             var ts0 = Masar.World.Traffic.TrafficSystem.Instance;
             _laneChanges0 = ts0 != null ? ts0.LaneChanges : 0;
             _overlaps0 = ts0 != null ? ts0.Overlaps : 0;
+            var vm0 = FindFirstObjectByType<Masar.Game.Rules.ViolationMonitor>();
+            _violations0 = vm0 != null ? vm0.Events.Count : 0;
             Running = true;
             Debug.Log($"[MASAR bench] start ({label}), {Seconds:F0} s on the lane autopilot");
             return true;
@@ -124,7 +126,16 @@ namespace Masar.Game
             float measured = Mathf.Max(0.01f, (float)(sum / 1000.0));
             var perf = PerformanceMonitor.Instance;
             var ts = Masar.World.Traffic.TrafficSystem.Instance;
+            var ps = FindFirstObjectByType<Masar.World.Traffic.PedestrianSystem>();
             var tod = FindFirstObjectByType<TimeOfDay>();
+            var vm = FindFirstObjectByType<Masar.Game.Rules.ViolationMonitor>();
+            string vio = "n/a";
+            if (vm != null)
+            {
+                var kinds = new List<string>();
+                for (int i = _violations0; i < vm.Events.Count; i++) kinds.Add(vm.Events[i].Id.ToString());
+                vio = (vm.Events.Count - _violations0) + (kinds.Count > 0 ? " (" + string.Join(", ", kinds) + ")" : "");
+            }
             string F(float v, string fmt = "F1") => v.ToString(fmt, inv);
             string MB(long b) => b < 0 ? "n/a" : (b / 1048576.0).ToString("F0", inv);
             return
@@ -143,7 +154,10 @@ namespace Masar.Game
                 $"collisions={(_hits != null ? _hits.Count : 0)}{(_hits != null && _hits.Count > 0 ? " (" + _hits.Names + ")" : "")}\n" +
                 $"maxLaneErrorM={F(_maxLateral, "F2")}\nsecondsOffLane={F(_offLaneSeconds)}\n" +
                 $"trafficCars={(ts != null ? ts.CarCount : 0)}\naiLaneChanges={(ts != null ? ts.LaneChanges - _laneChanges0 : 0)}\naiOverlaps={(ts != null ? ts.Overlaps - _overlaps0 : 0)}\n" +
-                $"timeOfDay={(tod != null ? tod.Current.ToString() : "n/a")}\nstreetLamps={(tod != null ? tod.LampCount : 0)}\n";
+                $"aiPedestrianOverlaps={(ts != null ? ts.PedestrianOverlaps : 0)}\n" +
+                $"drivers={(ts != null ? $"calm {ts.ProfileCounts[0]}, normal {ts.ProfileCounts[1]}, hurried {ts.ProfileCounts[2]}" : "n/a")}\n" +
+                $"pedestrianCrossings={(ps != null ? $"{ps.CrossingsStarted} started, {ps.CrossingsDone} done, {ps.CrossingsCut} cut short (left behind), {ps.CrossingCount} on the map" : "n/a")}\n" +
+                $"timeOfDay={(tod != null ? tod.Current.ToString() : "n/a")}\nweather={(tod != null ? tod.CurrentWeather.ToString() : "n/a")}\nviolations={vio}\nstreetLamps={(tod != null ? tod.LampCount : 0)}\n";
         }
 
         /// <summary>Report lines as "key=value" pairs, for the result panel.</summary>

@@ -187,11 +187,21 @@ namespace Masar.Game
             if (!string.IsNullOrEmpty(mapArg)) tag += "_map-" + mapArg;
             string todArg = Arg("-masarTimeOfDay");
             if (!string.IsNullOrEmpty(todArg)) tag += "_tod-" + todArg;
+            string wxArg = Arg("-masarWeather");
+            if (!string.IsNullOrEmpty(wxArg)) tag += "_wx-" + wxArg;
             var session = FindFirstObjectByType<DriveSession>();
             var car = session != null && session.vehicle != null ? session.vehicle : FindFirstObjectByType<VehicleController>();
             if (car == null) { Debug.LogError("[MASAR smoke] no vehicle found"); Application.Quit(2); yield break; }
             var driver = new ScriptedDriver();
             yield return new WaitForSeconds(1.5f);
+            // "-masarViolationTest": commit each traffic violation once and check it is reported once (M4-2)
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-masarViolationTest") >= 0)
+            {
+                yield return gameObject.AddComponent<ViolationTest>().Run(car, dir);
+                yield return new WaitForSeconds(0.5f);
+                Application.Quit(0);
+                yield break;
+            }
             // "-masarAutopilot": drive the lane graph (city maps) and add the benchmark numbers to the report
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-masarAutopilot") >= 0)
             {

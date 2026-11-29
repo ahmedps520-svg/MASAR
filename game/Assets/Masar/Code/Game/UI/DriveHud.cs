@@ -13,6 +13,13 @@ namespace Masar.Game.UI
         private Text _speed, _gear, _info;
         private Image _rpmFill;
         private Text _camera;
+        /// <summary>Traffic violations on city maps (M4-2): the speed-limit sign and the violation banner.</summary>
+        public Masar.Game.Rules.ViolationMonitor violations;
+        private RectTransform _limitSign;
+        private Text _limit;
+        private Image _banner;
+        private Text _bannerText;
+        private float _bannerUntil;
         private float _cameraMsgUntil;
 
         public static DriveHud Create(Transform parent, VehicleController v)
@@ -43,7 +50,35 @@ namespace Masar.Game.UI
 
             hud._camera = UIKit.Label(root, "", 30, UIKit.Text, TextAnchor.UpperCenter, FontStyle.Bold);
             UIKit.Anchor(hud._camera.rectTransform, new Vector2(0.3f, 0.86f), new Vector2(0.7f, 0.95f), Vector2.zero, Vector2.zero);
+
+            // Speed-limit sign (red ring, white face), left of the cluster
+            var ring = UIKit.Panel(card.transform, "LimitSign", UIKit.BrandRed);
+            hud._limitSign = ring.rectTransform;
+            UIKit.Place(hud._limitSign, new Vector2(0, 1), new Vector2(1, 1), new Vector2(-12, 0), new Vector2(92, 92));
+            var face = UIKit.Panel(ring.transform, "Face", Color.white);
+            UIKit.Anchor(face.rectTransform, Vector2.zero, Vector2.one, new Vector2(9, 9), new Vector2(-9, -9));
+            hud._limit = UIKit.Label(face.transform, "", 40, UIKit.TextOnLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Anchor(hud._limit.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            hud._limitSign.gameObject.SetActive(false);
+
+            // Violation banner, top centre
+            hud._banner = UIKit.Panel(root, "ViolationBanner", new Color(0.55f, 0.06f, 0.06f, 0.88f));
+            UIKit.Anchor(hud._banner.rectTransform, new Vector2(0.22f, 0.74f), new Vector2(0.78f, 0.84f), Vector2.zero, Vector2.zero);
+            hud._bannerText = UIKit.Label(hud._banner.transform, "", 26, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Anchor(hud._bannerText.rectTransform, Vector2.zero, Vector2.one, new Vector2(16, 6), new Vector2(-16, -6));
+            hud._banner.raycastTarget = false; hud._bannerText.raycastTarget = false;
+            hud._banner.gameObject.SetActive(false);
             return hud;
+        }
+
+        /// <summary>Shows a violation for a few seconds (when Settings > World > Traffic violations is on).</summary>
+        public void ShowViolation(Masar.Game.Rules.ViolationEvent e)
+        {
+            if (!SettingsStore.Current.showViolations || _banner == null) return;
+            string fine = e.FineText;
+            _bannerText.text = $"{e.Rule.Title}\n<size=20>{e.Detail}{(fine.Length > 0 ? " · " + fine : "")} · {e.Rule.Source}</size>";
+            _banner.gameObject.SetActive(true);
+            _bannerUntil = Time.unscaledTime + 5f;
         }
 
         /// <summary>Bottom-right normally. Top-center when the touch controls own the bottom of the screen.</summary>
@@ -64,6 +99,14 @@ namespace Masar.Game.UI
         {
             bool show = UIKit.ModalCount == 0;
             if (_card != null && _card.gameObject.activeSelf != show) _card.gameObject.SetActive(show);
+            if (_banner != null && _banner.gameObject.activeSelf && (Time.unscaledTime > _bannerUntil || !show)) _banner.gameObject.SetActive(false);
+            if (_limitSign != null)
+            {
+                int lim = violations != null ? violations.LimitKmh : 0;
+                bool on = lim > 0 && SettingsStore.Current.showViolations;
+                if (_limitSign.gameObject.activeSelf != on) _limitSign.gameObject.SetActive(on);
+                if (on) _limit.text = lim.ToString();
+            }
             if (vehicle == null || vehicle.Simulation == null || !show) return;
             var t = vehicle.Telemetry;
             _speed.text = Mathf.RoundToInt(Mathf.Abs(t.ForwardSpeedMs) * 3.6f).ToString();

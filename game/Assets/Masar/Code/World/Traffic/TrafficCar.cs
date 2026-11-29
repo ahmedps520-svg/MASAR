@@ -12,6 +12,8 @@ namespace Masar.World.Traffic
     {
         public Transform[] wheels = new Transform[4];   // FL, FR, RL, RR
         public float wheelRadius = 0.33f, wheelbase = 2.7f;
+        /// <summary>Body length (m) for gaps, and the acceleration factor of this kind of vehicle (M4-3).</summary>
+        public float length = 4.8f, accel = 1f;
         public Renderer[] brakeLights;
         [ColorUsage(false, true)] public Color brakeOn = new Color(4f, 0.08f, 0.05f);
         [ColorUsage(false, true)] public Color tailOn = new Color(0.9f, 0.02f, 0.01f);
@@ -34,6 +36,9 @@ namespace Masar.World.Traffic
         bool _brake;
         MaterialPropertyBlock _mpb;
         static readonly int Emission = Shader.PropertyToID("_EmissionColor");
+
+        void OnEnable() => Masar.Core.SimRegistry.RegisterVehicle(this);
+        void OnDisable() => Masar.Core.SimRegistry.UnregisterVehicle(this);
 
         void Awake()
         {

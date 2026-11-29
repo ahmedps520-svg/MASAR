@@ -203,17 +203,30 @@ namespace Masar.Vehicles
             return found;
         }
 
+        /// <summary>How wet the roads are, from 0 (dry) to 1 (rain), set by the weather (M4-1).</summary>
+        public static float RoadWetness;
+
+        /// <summary>
+        /// Grip of a wet paved surface relative to dry. Published tyre-road friction figures put dry
+        /// asphalt at about 0.7-0.9 and wet asphalt at about 0.4-0.6 (HyperPhysics, after Jones and
+        /// Childers: 0.7 dry, 0.4 wet), a ratio of roughly 0.55-0.75; this takes the middle.
+        /// </summary>
+        public const float WetGripFactor = 0.65f;
+
+        /// <summary>Grip of a surface with the given dry grip at a wetness (0..1).</summary>
+        public static float WetGrip(float dryGrip, float wetness) => dryGrip * Mathf.Lerp(1f, WetGripFactor, Mathf.Clamp01(wetness));
+
         private static float SurfaceGripFor(Collider col)
         {
             var surface = col.sharedMaterial;
-            // Surfaces are tagged by their PhysicsMaterial name. Defaults to asphalt.
-            if (surface == null) return 1f;
+            // Surfaces are tagged by their PhysicsMaterial name. Defaults to asphalt. Sand does not change when wet.
+            if (surface == null) return WetGrip(1f, RoadWetness);
             string n = surface.name;
             if (n.StartsWith("Sand")) return 0.55f;
-            if (n.StartsWith("Grass")) return 0.6f;
-            if (n.StartsWith("Wet")) return 0.75f;
-            if (n.StartsWith("Paint")) return 0.85f;
-            return 1f;
+            if (n.StartsWith("Grass")) return WetGrip(0.6f, RoadWetness);
+            if (n.StartsWith("Wet")) return WetGrip(1f, 1f);
+            if (n.StartsWith("Paint")) return WetGrip(0.85f, RoadWetness);
+            return WetGrip(1f, RoadWetness);
         }
 
         /// <summary>Puts the car back on its wheels at the current location.</summary>

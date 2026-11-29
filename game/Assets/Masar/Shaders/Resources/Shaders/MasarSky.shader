@@ -18,6 +18,9 @@ Shader "Masar/Sky"
         _HorizonPower ("Horizon falloff", Float) = 2.5
         _Stars ("Stars", Float) = 0
         _Exposure ("Exposure", Float) = 1
+        _Clouds ("Cloud cover", Float) = 0
+        _CloudColor ("Cloud colour", Color) = (0.6, 0.62, 0.66, 1)
+        _CloudScale ("Cloud scale", Float) = 1.6
     }
     SubShader
     {
@@ -32,9 +35,9 @@ Shader "Masar/Sky"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                half4 _Zenith, _Horizon, _Ground, _SunColor;
+                half4 _Zenith, _Horizon, _Ground, _SunColor, _CloudColor;
                 float4 _SunDir;
-                float _SunSize, _DiscIntensity, _GlowPower, _GlowIntensity, _HorizonPower, _Stars, _Exposure;
+                float _SunSize, _DiscIntensity, _GlowPower, _GlowIntensity, _HorizonPower, _Stars, _Exposure, _Clouds, _CloudScale;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -55,6 +58,30 @@ Shader "Masar/Sky"
                 return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
             }
 
+            float Hash2(float2 p)
+            {
+                p = frac(p * float2(0.1031, 0.1030));
+                p += dot(p, p.yx + 33.33);
+                return frac((p.x + p.y) * p.x);
+            }
+
+            float ValueNoise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                float2 u = f * f * (3.0 - 2.0 * f);
+                float a = Hash2(i), b = Hash2(i + float2(1, 0)), c = Hash2(i + float2(0, 1)), d = Hash2(i + float2(1, 1));
+                return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+            }
+
+            // Cloud layer for overcast weather (M4-1): value-noise fbm on a plane above the city, drifting slowly
+            float Clouds(float3 d)
+            {
+                float2 uv = d.xz / (max(d.y, 0.0) + 0.15) * _CloudScale + _Time.y * float2(0.004, 0.0015);
+                float n = 0.0, amp = 0.5;
+                for (int o = 0; o < 5; o++) { n += ValueNoise(uv) * amp; uv = uv * 2.03 + 17.0; amp *= 0.5; }
+                return n / 0.97;
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 d = normalize(i.dir);
@@ -71,6 +98,14 @@ Shader "Masar/Sky"
                 // disc with a soft edge
                 float disc = smoothstep(_SunSize - 0.00025, _SunSize + 0.0001, c);
                 col += _SunColor.rgb * disc * _DiscIntensity * saturate(up * 20.0 + 0.6);
+                // clouds: darker undersides where they are thick, thinning towards the horizon haze
+                if (_Clouds > 0.0 && up > -0.02)
+                {
+                    float n = Clouds(d);
+                    float cover = smoothstep(1.0 - _Clouds - 0.2, 1.0 - _Clouds + 0.3, n);
+                    float3 cc = _CloudColor.rgb * lerp(1.12, 0.62, saturate((n - 0.35) * 1.6));
+                    col = lerp(col, cc, cover * saturate(up * 6.0 + 0.15) * 0.92);
+                }
                 // stars: sparse cells, only well above the horizon
                 if (_Stars > 0.0 && up > 0.05)
                 {

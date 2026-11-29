@@ -19,6 +19,9 @@ namespace Masar.World.Traffic
         Vector3 _bodyRest;
         bool _init;
 
+        void OnEnable() => Masar.Core.SimRegistry.RegisterPedestrian(this);
+        void OnDisable() => Masar.Core.SimRegistry.UnregisterPedestrian(this);
+
         public void Pose(Vector3 pos, Vector3 forward, float speed, float dt)
         {
             if (!_init) { _init = true; if (body != null) _bodyRest = body.localPosition; }

@@ -65,28 +65,73 @@ namespace Masar.EditorTools.City
                     for (int i = 0; i < mats.Length; i++) if (mats[i] != null && mats[i].name == "Car_Paint_PearlWhite") mats[i] = paint;
                     r.sharedMaterials = mats;
                 }
-                var tc = go.AddComponent<TrafficCar>();
-                string[] wn = { "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR" };
-                for (int i = 0; i < 4; i++) tc.wheels[i] = FindDeep(go.transform, wn[i]);
-                if (tc.wheels[0] != null && tc.wheels[2] != null)
+                result.Add(Finish(go, 1f));
+            }
+            // Other kinds of vehicle (M4-3): SUVs, pickups and minibuses, in the colours usual for each
+            var paints = new Dictionary<string, Material>();
+            foreach (var (name, color, metal, smooth) in colors) paints[name] = MaterialLibrary.CarPaint($"Traffic_Paint_{name}", color, metal, smooth);
+            foreach (var shape in AiVehicleKit.All)
+            {
+                var template = AiVehicleKit.BuildBody(shape, src, paints[shape.Colors[0]]);
+                foreach (var cname in shape.Colors)
                 {
-                    tc.wheelRadius = tc.wheels[0].localPosition.y;
-                    tc.wheelbase = Mathf.Abs(tc.wheels[0].localPosition.z - tc.wheels[2].localPosition.z);
+                    var go = Object.Instantiate(template);
+                    go.name = $"TrafficCar_{shape.Name}_{cname}";
+                    foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var mats = r.sharedMaterials;
+                        for (int i = 0; i < mats.Length; i++) if (mats[i] == paints[shape.Colors[0]]) mats[i] = paints[cname];
+                        r.sharedMaterials = mats;
+                    }
+                    result.Add(Finish(go, shape.Accel));
                 }
-                var tails = new List<Renderer>();
-                foreach (var n in new[] { "Taillight_L", "Taillight_R" }) { var t = FindDeep(go.transform, n); if (t != null && t.GetComponent<Renderer>() != null) tails.Add(t.GetComponent<Renderer>()); }
-                tc.brakeLights = tails.ToArray();
-                var rb = go.GetComponent<Rigidbody>() ?? go.AddComponent<Rigidbody>();
-                rb.isKinematic = true;
-                rb.interpolation = RigidbodyInterpolation.Interpolate;
-                var b = LocalBounds(go);
-                var box = go.AddComponent<BoxCollider>();
-                box.center = b.center; box.size = b.size;
-                var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{CarDir}/{go.name}.prefab");
-                Object.DestroyImmediate(go);
-                result.Add(prefab.GetComponent<TrafficCar>());
+                Object.DestroyImmediate(template);
             }
             return result.ToArray();
+        }
+
+        /// <summary>Adds the traffic-car component, a kinematic rigidbody and a box collider, and saves the prefab.</summary>
+        static TrafficCar Finish(GameObject go, float accel)
+        {
+            var tc = go.AddComponent<TrafficCar>();
+            string[] wn = { "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR" };
+            for (int i = 0; i < 4; i++) tc.wheels[i] = FindDeep(go.transform, wn[i]);
+            if (tc.wheels[0] != null && tc.wheels[2] != null)
+            {
+                tc.wheelRadius = tc.wheels[0].localPosition.y;
+                tc.wheelbase = Mathf.Abs(tc.wheels[0].localPosition.z - tc.wheels[2].localPosition.z);
+            }
+            var tails = new List<Renderer>();
+            foreach (var n in new[] { "Taillight_L", "Taillight_R" }) { var t = FindDeep(go.transform, n); if (t != null && t.GetComponent<Renderer>() != null) tails.Add(t.GetComponent<Renderer>()); }
+            tc.brakeLights = tails.ToArray();
+            var rb = go.GetComponent<Rigidbody>() ?? go.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            var b = LocalBounds(go);
+            var box = go.AddComponent<BoxCollider>();
+            box.center = b.center; box.size = b.size;
+            tc.length = b.size.z;
+            tc.accel = accel;
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{CarDir}/{go.name}.prefab");
+            Object.DestroyImmediate(go);
+            return prefab.GetComponent<TrafficCar>();
+        }
+
+        /// <summary>
+        /// Rebuilds the traffic prefabs and points the city scene's traffic at them, without
+        /// rebuilding the whole map (-executeMethod Masar.EditorTools.City.TrafficKit.RefreshCityTraffic).
+        /// </summary>
+        public static void RefreshCityTraffic()
+        {
+            var cars = BuildTrafficCars();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(OsmCityBuilder.TahliaScene, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            var ts = Object.FindFirstObjectByType<TrafficSystem>(FindObjectsInactive.Include);
+            if (ts == null) { Debug.LogError("[MASAR] Traffic refresh: no TrafficSystem in " + OsmCityBuilder.TahliaScene); return; }
+            ts.carPrefabs = cars;
+            EditorUtility.SetDirty(ts);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[MASAR] Traffic refresh: {cars.Length} vehicle prefabs in {OsmCityBuilder.TahliaScene}");
         }
 
         static Transform FindDeep(Transform t, string name)

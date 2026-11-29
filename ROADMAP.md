@@ -60,7 +60,7 @@ The original Month 3 (OSM road tool, road meshes, first real neighbourhood, cell
 | M3-2 | **Audio foundation.** The engine is synthesised from the simulation (firing frequency from rpm and cylinder count, load from throttle and torque), plus turbo whine, tyre squeal from slip, rolling noise and wind (gear-change and indicator clicks: not built). Inside cameras hear a muffled mix. Volume setting. No downloaded sound files | 🟡 Built; tests ✅ (pitch exact at fixed rpm), recorded drive 7 of 12 moments within 5 % (misses under hard acceleration); owner to listen | A recorded smoke-test drive: the engine's main frequency follows rpm × cylinders / 120 within 5 %, squeal only while the tyres slide. Owner listens on the iPad |
 | M3-3 | **Time of day: day, sunset, night.** Sun angle, colour and sky exposure per setting. At night: street lamps light the road near the car, the player's headlights (low and high beam), traffic head- and tail-lights, lit windows | 🟡 Built, without lit windows (needs a city rebuild); PC 60 fps on High in all three; shots in `build/screenshots/m3` | Review shots of the same spots in all three; PC frame cost measured; Night playable on High |
 | M3-4 | **Physics fixes T3 and T8.** Real static friction when stopped (no creeping on slopes while braking), idle holds 750 rpm | ✅ 0.00 cm on a 10 % slope; idle 750 rpm | New EditMode tests: a braked car on a 10 % slope moves < 1 cm in 10 s; idle settles within ±25 rpm |
-| M3-5 | **AI traffic lane changes (MOBIL) with indicators.** Cars move to a faster or freer lane when it is safe, and leave a lane blocked by a stopped car; the indicator blinks before the move | 🟡 2–4 lane changes per PC run; 1 AI–AI overlap in 4 runs (to find); no indicator review shot yet | Counted lane changes in a PC run, no AI-AI collisions, review shot of a car changing lanes with its indicator on |
+| M3-5 | **AI traffic lane changes (MOBIL) with indicators.** Cars move to a faster or freer lane when it is safe, and leave a lane blocked by a stopped car; the indicator blinks before the move | 🟡 2–6 lane changes per PC run; the AI–AI overlaps were found and fixed in Month 4 (M4-3); no indicator review shot yet | Counted lane changes in a PC run, no AI-AI collisions, review shot of a car changing lanes with its indicator on |
 | M3-6 | **TestFlight build and docs** | ✅ TestFlight build 32 (2026-11-26) | Shipped, ROADMAP / PROJECT_STATUS / KNOWN_ISSUES / PERFORMANCE_REPORT updated |
 | M3-7 | **City fixes from the owner's drive (2026-11-26).** Medians of divided roads were flat asphalt with no kerb and no lanes ("open spaces like an 8 lane road"), and pedestrians walked through buildings that stood on the sidewalk | ✅ PC; TestFlight build 34 (2026-11-26) | Medians raised, kerbed and planted, opening only where a turning path crosses; every junction connector on asphalt (0 of 227,172 m off it); walking positions inside a building 2.7 % → 0.1 % (KNOWN_ISSUES C14, C15). Benchmark drive: 0 collisions, 0 frames over 50 ms |
 
@@ -70,11 +70,19 @@ Not in Month 3, and why:
 - **Mesh merging and HLOD.** Wait for the device numbers from M3-1, so the work goes where the iPad actually needs it.
 - **Roundabouts, weather, more vehicle types, sourced traffic rules.** Stay in Month 4.
 
-## Month 4: Simulation
+## Month 4: Simulation (planned 2026-11-29)
 
-- Traffic AI (lane graph, IDM + MOBIL, driver profiles, signals, U-turns, roundabout yielding), with distance-based simulation tiers.
-- Pedestrian foundation. Rules data (sourced) and violation detection foundation.
-- Weather (rain + wet roads, haze, dust), day/night cycle, environment audio, more vehicles.
+Started at the owner's request ("just keep building on the game"), right after Month 3. The lane graph, IDM + MOBIL, signals and U-turns are already built (Months 2–3). Month 4 adds weather, the rules and violation detection the driving school needs (Month 5), and a more varied city.
+
+| # | Deliverable | Status | Acceptance criteria |
+|---|---|---|---|
+| M4-1 | **Weather: Clear, Haze, Dust, Rain** (Settings > World, works with every time of day). Rain: drops around the camera, wet roads (darker and glossy), less tyre grip, rain sound. Haze and dust: thicker tinted air, a dimmer sun. AI cars drive slower and keep longer gaps in rain and dust | 🟡 PC ✅: all four at 59.8–59.9 fps on High with 0 frames over 50 ms; rain costs about 0.2 ms a frame uncapped; wet braking 59.4 m vs 39.0 m dry (test). Review on the iPad | Review shots of the same spots in all four; braking from 100 km/h measurably longer on a wet road (EditMode test); PC frame cost of rain on High |
+| M4-2 | **Traffic rules from official sources, and violation detection.** Speeding, running a red light, driving the wrong way, hitting a car or a pedestrian. Shown on screen while driving and kept as a drive log. The base for the Month 5 driving school | ✅ PC: `TRAFFIC_RULES.md` (Traffic Law, laws.boe.gov.sa); 16 detector tests; violation test 7 of 7 reported exactly once; the autopilot drives 3 min with 0 violations. Fines of tables 1–4 to recheck before release | `docs/research/TRAFFIC_RULES.md` with a source for every rule and figure; EditMode tests for each detector; a PC run where each violation happens once and is reported once |
+| M4-3 | **More kinds of vehicle and driver.** AI traffic gets SUVs, pickups and vans next to the sedan (self-made, unbranded), and calm, normal and hurried drivers (speed, gaps, how soon they change lanes) | ✅ PC: 20 AI vehicle prefabs (sedan, SUV, pickup, minibus; `build/review/ai_vehicles.png`), three driver profiles. The new overlap log found the M3-5 cause: 3 overlaps in one run, from two connectors merging into one exit lane and from committing at the stop line with a crossing path in use. Fixed: 0 in the next 3-minute run | Review shot of the mix; the AI–AI overlap from M3-5 found and fixed (0 in four PC runs) |
+| M4-4 | **Pedestrians cross the road** at signalized junctions while the cars facing them have red, and AI cars wait for anyone on the crossing | ✅ PC: 107 crossings at 64 signalized junctions; watching one junction for 2 min: 79 crossings started, 66 finished, 0 AI cars over a pedestrian | PC run: crossings counted, no AI car drives through a pedestrian |
+| M4-5 | **TestFlight build and docs** | ⬜ | Shipped, docs updated |
+
+Still later: a moving clock (time of day is a fixed setting), lit windows (needs a city rebuild with an emissive window material), roundabout yielding, sourced signal positions.
 
 ## Month 5: Gameplay
 

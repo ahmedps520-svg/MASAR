@@ -19,6 +19,9 @@ namespace Masar.Game
     public sealed class LaneAutopilot : MonoBehaviour, IDriverInputSource
     {
         public float MaxSpeed = 80f / 3.6f;
+        /// <summary>QA (violation test, M4-2): drive this many times the road limits, and through red lights.</summary>
+        public float LimitFactor = 1f;
+        public bool IgnoreSignals;
 
         public DriverControls Controls { get; private set; }
         public DriverActions Actions { get; private set; }
@@ -210,15 +213,16 @@ namespace Masar.Game
             _steer = Mathf.MoveTowards(_steer, want, Time.fixedDeltaTime * 2.5f);
 
             // --- speed
-            float vt = Mathf.Min(MaxSpeed, _g.lanes[_route[0]].speed);
+            float vt = Mathf.Min(MaxSpeed, Limit(_route[0]));
             string why = "cruise";
             float dist = _g.lanes[_route[0]].length - _s;
             for (int k = 1; k < _route.Count && dist < 160f; k++)
             {
                 var l = _g.lanes[_route[k]];
-                float allowed = Mathf.Sqrt(l.speed * l.speed + 2f * Decel * Mathf.Max(0f, dist - 3f));
+                float ls = Limit(_route[k]);
+                float allowed = Mathf.Sqrt(ls * ls + 2f * Decel * Mathf.Max(0f, dist - 3f));
                 if (allowed < vt) { vt = allowed; why = "curve ahead"; }
-                if (l.junction >= 0 && _g.junctions[l.junction].signal)
+                if (l.junction >= 0 && _g.junctions[l.junction].signal && !IgnoreSignals)
                 {
                     var j = _g.junctions[l.junction];
                     var st = SignalClock.Get(j.greenTime, j.cycleOffset, l.signalGroup, Time.time);
@@ -272,6 +276,9 @@ namespace Masar.Game
             }
             return best;
         }
+
+        /// <summary>Target speed on a lane: the road limit (times the QA factor), or the curve speed on connectors.</summary>
+        float Limit(int lane) { var l = _g.lanes[lane]; return l.junction < 0 ? l.speed * LimitFactor : l.speed; }
 
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward; }
         static float Flat2(Vector3 v) => v.magnitude;

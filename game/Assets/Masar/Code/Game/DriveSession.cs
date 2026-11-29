@@ -32,7 +32,11 @@ namespace Masar.Game
         private Text _benchStatus;
         private GameObject _benchResult;
         private TimeOfDay _timeOfDay;
+        private Masar.Game.Rules.ViolationMonitor _violations;
         private readonly List<Renderer> _renderers = new List<Renderer>();
+
+        /// <summary>Traffic violations of this drive (city maps only, else null).</summary>
+        public Masar.Game.Rules.ViolationMonitor Violations => _violations;
 
         /// <summary>
         /// Swaps the scene's placeholder car for the selected one before anything else starts.
@@ -87,8 +91,9 @@ namespace Masar.Game
             Masar.World.Traffic.TrafficSystem.Player = v.GetComponent<Rigidbody>();
             cameraRig.SetTarget(v);
             ApplyAudio(SettingsStore.Current);
-            if (_timeOfDay) _timeOfDay.Apply(_timeOfDay.Current, v);
+            if (_timeOfDay) _timeOfDay.Apply(_timeOfDay.Current, _timeOfDay.CurrentWeather, v);
             if (_hud) _hud.vehicle = v;
+            if (_violations) _violations.SetCar(v);
             GetComponentsInScene(_renderers);
             Debug.Log($"[MASAR] Switched car: {entry.displayName} ({entry.id})");
         }
@@ -108,9 +113,9 @@ namespace Masar.Game
             router.VehicleSteeringLockDeg = vehicle.Definition.steering.steeringWheelLockDegrees;
             Masar.World.Traffic.TrafficSystem.Player = vehicle.GetComponent<Rigidbody>();
             ApplyPopulation(s);
-            ApplyAudio(s);
             _timeOfDay = gameObject.AddComponent<TimeOfDay>();
             ApplyTimeOfDay(s, true);
+            ApplyAudio(s);
             var ffb = gameObject.AddComponent<WheelForceFeedback>();
             ffb.Vehicle = () => vehicle;
             ffb.Paused = () => _paused;
@@ -132,6 +137,15 @@ namespace Masar.Game
 
             _canvas = UIKit.CreateCanvas("DriveUI", 50);
             _hud = DriveHud.Create(_canvas.transform, vehicle);
+            // Traffic rules (M4-2): on maps with a lane graph
+            var graph = LaneAutopilot.FindGraph();
+            if (graph != null)
+            {
+                _violations = Masar.Game.Rules.ViolationMonitor.Attach(gameObject, vehicle, graph);
+                _violations.Reported += e => { if (_hud) _hud.ShowViolation(e); };
+                _hud.violations = _violations;
+                ApplyTimeOfDay(s, false);   // sets the visibility the headlight rule needs
+            }
             RefreshTouchControls();
             SettingsStore.Changed += OnSettingsChanged;
 
@@ -161,6 +175,7 @@ namespace Masar.Game
         private void OnDestroy()
         {
             SettingsStore.Changed -= OnSettingsChanged;
+            if (_violations) _violations.SaveLog(SceneManager.GetActiveScene().name);
             Masar.World.Traffic.TrafficSystem.Player = null;
             if (GameServices.Instance)
             {
@@ -174,18 +189,27 @@ namespace Masar.Game
 
         private void OnSettingsChanged(MasarSettings s) { RefreshTouchControls(); ApplyPopulation(s); ApplyAudio(s); ApplyTimeOfDay(s, false); }
 
-        /// <summary>Day, sunset or night from the settings ("-masarTimeOfDay 0|1|2" overrides, for QA).</summary>
+        /// <summary>
+        /// Time of day and weather from the settings ("-masarTimeOfDay 0|1|2" and
+        /// "-masarWeather 0|1|2|3" override them, for QA).
+        /// </summary>
         private void ApplyTimeOfDay(MasarSettings s, bool force)
         {
             if (_timeOfDay == null) return;
-            var args = System.Environment.GetCommandLineArgs();
-            int ai = System.Array.IndexOf(args, "-masarTimeOfDay");
-            int mode = ai >= 0 && ai + 1 < args.Length && int.TryParse(args[ai + 1], out var m) ? m : s.timeOfDay;
-            var want = (TimeOfDay.Mode)Mathf.Clamp(mode, 0, 2);
-            if (force || want != _timeOfDay.Current) _timeOfDay.Apply(want, vehicle);
+            var want = (TimeOfDay.Mode)Mathf.Clamp(IntArg("-masarTimeOfDay", s.timeOfDay), 0, 2);
+            var weather = (Weather)Mathf.Clamp(IntArg("-masarWeather", s.weather), 0, 3);
+            if (force || want != _timeOfDay.Current || weather != _timeOfDay.CurrentWeather) _timeOfDay.Apply(want, weather, vehicle);
+            if (_violations) _violations.PoorVisibility = want == TimeOfDay.Mode.Night || weather == Weather.Dust || weather == Weather.Rain;
         }
 
-        /// <summary>The car's synthesised sound: volume from the settings, muffled in the cockpit cameras.</summary>
+        private static int IntArg(string name, int fallback)
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int ai = System.Array.IndexOf(args, name);
+            return ai >= 0 && ai + 1 < args.Length && int.TryParse(args[ai + 1], out var v) ? v : fallback;
+        }
+
+        /// <summary>The car's synthesised sound and the rain: volume from the settings, muffled in the cockpit cameras.</summary>
         private void ApplyAudio(MasarSettings s)
         {
             if (vehicle == null) return;
@@ -193,6 +217,8 @@ namespace Masar.Game
             a.Volume = s.soundVolume;
             var mode = cameraRig != null ? cameraRig.mode : s.cameraMode;
             a.Interior = mode == CameraMode.Cockpit || mode == CameraMode.Passenger;
+            var fx = _timeOfDay != null ? _timeOfDay.Effects : null;
+            if (fx != null) { fx.SoundVolume = s.soundVolume; fx.Interior = a.Interior; }
         }
 
         /// <summary>QA only: show the touch controls even without a touchscreen (UI capture on desktop).</summary>
@@ -277,6 +303,30 @@ namespace Masar.Game
             UIKit.Size(UIKit.Button(col, "OK", () => { Destroy(_benchResult); _benchResult = null; }, 30, UIKit.Accent), 80);
         }
 
+        /// <summary>The drive's violations, newest last, with what the Traffic Law sets for each.</summary>
+        private void ShowViolations()
+        {
+            if (_benchResult) Destroy(_benchResult);
+            var (root, box) = UIKit.Modal(_canvas.transform, "Violations", new Vector2(0.2f, 0.12f), new Vector2(0.8f, 0.88f));
+            _benchResult = root.gameObject;
+            var col = UIKit.Rect(box.transform, "Column");
+            UIKit.Anchor(col, Vector2.zero, Vector2.one, new Vector2(36, 30), new Vector2(-36, -30));
+            UIKit.VStack(col, 10, new RectOffset(0, 0, 0, 0), false);
+            UIKit.Size(UIKit.Label(col, "Traffic violations this drive", 40, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold), 60);
+            var ev = _violations.Events;
+            string body = ev.Count == 0 ? "None so far." : "";
+            for (int i = Mathf.Max(0, ev.Count - 9); i < ev.Count; i++)
+            {
+                var e = ev[i];
+                int t = Mathf.FloorToInt(e.Time);
+                body += $"{t / 60}:{t % 60:00}  {e.Rule.Title}: {e.Detail}{(e.FineMax > 0 ? " · " + e.FineText : "")}\n";
+            }
+            if (ev.Count > 9) body = $"(last 9 of {ev.Count})\n" + body;
+            UIKit.Size(UIKit.Label(col, body.TrimEnd(), 24, UIKit.Text, TextAnchor.UpperLeft), 380);
+            UIKit.Size(UIKit.Label(col, "Fines as set by the Saudi Traffic Law (Article 68 and its tables). The drive log is saved to Files > MASAR > drives when you leave the map.", 20, UIKit.TextDim, TextAnchor.UpperLeft), 60);
+            UIKit.Size(UIKit.Button(col, "OK", () => { Destroy(_benchResult); _benchResult = null; }, 30, UIKit.Accent), 80);
+        }
+
         // ------------------------------------------------------------------ pause menu
 
         public void SetPaused(bool paused)
@@ -313,6 +363,8 @@ namespace Masar.Game
             DiagnosticsButton.Create(col, "pause-menu", 76f);
             if (Masar.Game.LaneAutopilot.FindGraph() != null)
                 UIKit.Size(UIKit.Button(col, "Benchmark drive (3 min, drives itself)", StartBenchmark, 28), 76);
+            if (_violations)
+                UIKit.Size(UIKit.Button(col, $"Traffic violations this drive: {_violations.Events.Count}", ShowViolations, 28), 76);
             UIKit.Size(UIKit.Button(col, "Reset vehicle to start", () =>
             {
                 if (spawnPoint) vehicle.Teleport(spawnPoint.position, spawnPoint.rotation); else vehicle.ResetUpright();

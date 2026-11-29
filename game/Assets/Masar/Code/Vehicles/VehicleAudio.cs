@@ -75,6 +75,7 @@ namespace Masar.Vehicles
                 slide = Mathf.Max(slide, Mathf.InverseLerp(0.12f, 0.35f, combined));   // from about the grip peak of the tyre model
             }
             _synth.TyreSlip = slide * Mathf.InverseLerp(1.5f, 5f, tel.SpeedMs);
+            _synth.Wet = VehicleController.RoadWetness;
             _synth.Interior = Interior;
             _synth.Volume = Volume;
         }

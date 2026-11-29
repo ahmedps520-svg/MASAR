@@ -24,6 +24,7 @@ namespace Masar.Tests
             public float V;          // m/s
             public float X;          // m
             public float Grade;      // rise over run, + = the car faces uphill
+            public float Grip = 1f;  // surface grip (1 = dry asphalt)
             private readonly WheelContact[] _c = new WheelContact[4];
             private readonly WheelOutput[] _o = new WheelOutput[4];
 
@@ -50,7 +51,7 @@ namespace Masar.Tests
                         CompressionVelocity = 0f,
                         Vx = V,
                         Vy = 0f,
-                        SurfaceGrip = 1f
+                        SurfaceGrip = Grip
                     };
                 }
                 Sim.UpdateSteering(ctl, V);
@@ -175,6 +176,29 @@ namespace Masar.Tests
             Debug.Log($"[MASAR test] 100-0 km/h braking: {dist:F1} m in {t:F2} s (ABS {(h.Def.brakes.abs ? "on" : "off")})");
             // Modern sedans on dry asphalt: about 35-45 m. Allow a band for the simple model.
             Assert.That(dist, Is.InRange(30f, 55f));
+        }
+
+        private static float BrakingDistance(float grip)
+        {
+            var h = new Harness { Grip = grip };
+            h.Sim.Drivetrain.SetSelector(GearSelector.Neutral, 0f);
+            h.V = 100f / 3.6f;
+            for (int i = 0; i < 4; i++) h.Sim.Wheels[i].Omega = h.V / h.Sim.Tire(i).radius;
+            var ctl = new DriverControls { Brake = 1f };
+            float t = 0f, x0 = h.X;
+            while (h.V > 0.1f && t < 20f) { h.Step(ctl); t += Dt; }
+            return h.X - x0;
+        }
+
+        [Test]
+        public void Braking_OnWetRoad_TakesLonger()
+        {
+            float dry = BrakingDistance(VehicleController.WetGrip(1f, 0f));
+            float wet = BrakingDistance(VehicleController.WetGrip(1f, 1f));
+            Debug.Log($"[MASAR test] 100-0 km/h braking: dry {dry:F1} m, wet {wet:F1} m ({wet / dry:F2} x)");
+            // Braking distance goes with 1 / friction: about 1.5 x for the wet grip factor
+            Assert.That(wet / dry, Is.InRange(1.3f, 1.8f));
+            Assert.That(wet, Is.InRange(45f, 80f));
         }
 
         [Test]

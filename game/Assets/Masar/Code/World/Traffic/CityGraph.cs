@@ -119,5 +119,14 @@ namespace Masar.World.Traffic
             if (t < greenTime + Amber) return State.Amber;
             return State.Red;
         }
+
+        /// <summary>Seconds until the group's red ends (0 when it is green or amber). Pedestrians cross an arm while it has red.</summary>
+        public static float RedRemaining(float greenTime, float offset, int group, float time)
+        {
+            float half = greenTime + Amber + AllRed;
+            float t = Mathf.Repeat(time + offset, half * 2f);
+            if (group == 1) t = Mathf.Repeat(t - half, half * 2f);
+            return t < greenTime + Amber ? 0f : half * 2f - t;
+        }
     }
 }

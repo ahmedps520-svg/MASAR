@@ -135,8 +135,21 @@ The car drives itself through Tahlia (up to 80 km/h, stops at red lights) while 
 | Sunset, test sedan | 57 | 60.0 | 16.67 / 16.86 / 20.27 ms | 24 ms | 0 | 0.53 km, 32 / 78 km/h | 0 | 0.19 m | 2 / 0 |
 | Day, Aventador SVJ | 57 | 59.9 | 16.67 / 17.35 / 18.84 ms | 66 ms | 1 | 0.74 km, 44 / 80 km/h | 0 | 0.15 m | 4 / 1 |
 | Day, test sedan, city with raised medians (C14, C15) | 177 | 59.9 | 16.67 / 16.69 / 17.00 ms | 47 ms | 0 | 1.87 km, 38 / 78 km/h | 0 | 1.90 m (no seconds off lane) | 6 / 0 |
+| Day, test sedan, Month 4 traffic (SUVs, pickups, minibuses, driver profiles, junction fixes) and pedestrian crossings | 177 | 59.7 | 16.67 / 18.29 / 27.40 ms | 93.5 ms | 7 | 1.85 km, 37 / 78 km/h | 0 | 1.90 m (no seconds off lane) | 5 / 0 |
 
-On the PC the streamed city holds the 60 fps cap with at most a handful of frames over 50 ms in 3 minutes (block loads). The raised medians added kerbs (212,604 kerb segments, was 194,501) and 851 palms; peak Unity memory on that drive was 1,123 MB (1,060 MB before). The iPad numbers come from the same drive: **pause menu > Benchmark drive** (the report is saved in Files > MASAR > benchmarks).
+**Weather (M4-1, 2026-11-29, same drive, High, 60 fps cap, the first 27–37 s):**
+
+| Run | Seconds | Avg fps | 99 % / 99.9 % frame | Worst | Frames > 50 ms | Peak Unity alloc | Collisions |
+|---|---|---|---|---|---|---|---|
+| Rain, day | 37 | 59.9 | 18.09 / 22.58 ms | 25.3 ms | 0 | – | 0 |
+| Rain, night | 37 | 59.9 | 18.37 / 22.33 ms | 24.5 ms | 0 | 1,080 MB | 0 |
+| Rain, sunset | 27 | 59.8 | 18.73 / 25.46 ms | 26.3 ms | 0 | 1,086 MB | 0 |
+| Dust, day | 27 | 59.9 | 17.22 / 22.61 ms | 25.5 ms | 0 | 1,081 MB | 0 |
+| Haze, day | 27 | 59.9 | 17.27 / 23.75 ms | 23.9 ms | 0 | 1,090 MB | 0 |
+
+Cost of rain, uncapped (`-masarUncapped`, 57 s each, Ultra's 6,500 drops): clear day 98.4 fps (median frame 9.54 ms), rain 96.3 fps (9.77 ms), so about 0.2 ms a frame on the PC. The two runs stopped at different lights, so this is approximate. Haze and dust only change fog and light: no measurable cost.
+
+On the PC the streamed city holds the 60 fps cap with at most a handful of frames over 50 ms in 3 minutes (block loads). The Month 4 run: peak Unity memory 1,148 MB (20 vehicle prefabs instead of 8), 0 violations by the autopilot, 0 AI cars over a crossing pedestrian. Its 7 frames over 50 ms (0 in the run before) were not profiled; the likely cause, each vehicle kind being created the first time it spawns, was removed after the run (one of each is made while the map loads), not yet measured. The raised medians added kerbs (212,604 kerb segments, was 194,501) and 851 palms; peak Unity memory on that drive was 1,123 MB (1,060 MB before). The iPad numbers come from the same drive: **pause menu > Benchmark drive** (the report is saved in Files > MASAR > benchmarks).
 
 ### iPad Pro M5
 
@@ -150,13 +163,14 @@ On the PC the streamed city holds the 60 fps cap with at most a handful of frame
 
 ### EditMode: isolated vehicle model (straight-line harness, flat dry road)
 
-Unity 6000.3.28f1, first run 2026-11-14 on the development PC. **Run 2026-11-26: 16/16 passed** (the Month 3 tests below added).
+Unity 6000.3.28f1, first run 2026-11-14 on the development PC. **Run 2026-11-29: 33/33 passed** (Month 4: the wet-braking test below and 16 traffic-rule detector tests in `TrafficRulesTests`).
 
 | Test | Result | Reference range |
 |---|---|---|
 | 0–100 km/h (test sedan, full throttle, automatic) | **9.47 s** | 6.5–13 s (class reference about 8–10 s) |
 | Speed after 40 s at full throttle | 204 km/h, 5th gear, 5,697 rpm | — |
 | 100–0 km/h braking, ABS | **39.0 m in 2.83 s** | 30–55 m (class reference about 35–45 m) |
+| 100–0 km/h braking on a wet road (grip × 0.65, M4-1) | **59.4 m** (1.52 × dry) | 1.3–1.8 × dry (distance goes with 1 / friction) |
 | Idle in Park, 10 s | **750 rpm** (693 before 2026-11-26), no motion | idle ±25 rpm since the governor got an integral term (T8) |
 | Braked (50 %) on a 10 % slope, uphill and downhill, 10 s | **0.00 cm** moved | < 1 cm (static friction at standstill, T3) |
 | Brake released on a 10 % slope, 3 s | rolled back 3.77 m | must roll (static friction lets go) |
