@@ -1,6 +1,6 @@
 # MASAR: Project Status
 
-**Phase:** Month 4 (planned and built 2026-11-29) · **Last updated:** 2026-11-29 · **Gate 0:** the iPad runs it (TestFlight); device performance numbers still to capture
+**Phase:** Month 4 (planned and built 2026-11-29, TestFlight build 36) · **Last updated:** 2026-11-30 · **Gate 0:** the iPad runs it (TestFlight); device performance numbers still to capture
 
 ## Summary
 
@@ -38,7 +38,7 @@ The Unity 6.3 LTS skeleton **compiles, passes its physics tests, and drives in t
 | **Buildings kept off the roads (2026-11-24):** 58 visible buildings stood on lanes (OSM outlines inside our road width, campus buildings, construction frames); they now step back from the carriageway (KNOWN_ISSUES C13). Lane samples inside a building: 278 → 1. All five cars drive off the city spawn on the PC. Shipped as TestFlight build 30 | Actions run 45478882095 |
 | **Month 3 (2026-11-26):** lane autopilot + Benchmark drive (pause menu), synthesised engine/tyre/wind sound, day/sunset/night, static friction and idle fixes, AI lane changes with indicators. PC: 16/16 tests, 3-minute autopilot drive at 60 fps with 0 collisions. Shipped as TestFlight build 32 | Actions run 45735678881 |
 | **City fixes from the owner's drive (2026-11-26):** medians were flat asphalt with no kerb or lanes (the corner rounding filled every gap under 11 m between roads); now raised, kerbed, with date palms, and paved only where a turning path crosses. OSM buildings now keep off the sidewalk, so pedestrians no longer walk through walls (2.7 % → 0.1 % of walking positions). Every junction connector on asphalt; 3-minute benchmark drive 59.9 fps, 0 collisions. TestFlight build 34 | KNOWN_ISSUES C14, C15; `CityOpenSpaceCheck`; CI run 45880687632 (processingState VALID) |
-| **Month 4 (2026-11-29):** weather (clear, haze, dust, rain with wet roads and less grip), Saudi traffic rules from the Traffic Law with violation detection (speeding, red light, wrong way, headlights, accidents), SUVs, pickups and minibuses in AI traffic with calm, normal and hurried drivers, pedestrians crossing at signalized junctions. PC: 33/33 tests, all weathers at 60 fps on High | docs/research/TRAFFIC_RULES.md; KNOWN_ISSUES W1, R1, C16–C18; `-masarViolationTest` |
+| **Month 4 (2026-11-29):** weather (clear, haze, dust, rain with wet roads and less grip), Saudi traffic rules from the Traffic Law with violation detection (speeding, red light, wrong way, headlights, accidents), SUVs, pickups and minibuses in AI traffic with calm, normal and hurried drivers, pedestrians crossing at signalized junctions. PC: 33/33 tests, all weathers at 60 fps on High, violation test 8/8, 0 AI–AI overlaps in a 3-minute drive. TestFlight build 36 | docs/research/TRAFFIC_RULES.md; KNOWN_ISSUES W1, R1, C16–C18; `-masarViolationTest`; CI run 46315074987 (processingState VALID) |
 
 ## In progress (Months 3–4)
 
