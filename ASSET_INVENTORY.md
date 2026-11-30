@@ -22,6 +22,9 @@ Every asset in the repository must have a row here before it is committed. If an
 | G002 | Jeddah test block (roads, kerbs, buildings, villas, mosque, palms, lights, signal props) | Procedural meshes | Self-made: `TestBlockBuilder.cs`, `CityKit.cs` | Project-owned | — | 2026-11-14 | ✓ |
 | G004 | Tahlia / Al Rawdah city, built from O002 since 2026-11-23 (road, kerb, sidewalk and marking meshes from the OSM roads; flyovers, ramps and tunnels; surveyed + generated buildings; lane graph) | Generated from O001 | Self-made: `Code/Editor/City/*` | Project-owned (derived from ODbL data: attribution shown) | © OpenStreetMap contributors | 2026-11-21 | ✓ |
 | G005 | Traffic vehicles: the generic test sedan in 8 paints, and (2026-11-29, M4-3) a generic large SUV (6 paints), double-cab pickup with a bed cover (4) and minibus (2), all unbranded and visual-only; placeholder pedestrians (9 variants) | Generated prefabs | Self-made: `Code/Editor/City/TrafficKit.cs`, `Code/Editor/City/AiVehicleKit.cs` (the wheels are the test sedan's) | Project-owned | — | 2026-11-21 | ✓ |
+| G006 | Driving-school training yard (M5-3): walled compound, asphalt pad, markings, painted kerb, 10 % ramp with parapets, school building, cones and marker posts, palms and lights | Procedural meshes | Self-made: `Code/Editor/SchoolYardBuilder.cs` (layout `Code/Game/School/YardLayout.cs`), reusing the city materials (T-series) and `CityKit` / `PalmKit` | Project-owned | — | 2026-11-30 | ✓ |
+| G007 | Turn-signal lamps of the player's car (M5-1): amber overlays cut at runtime from each car's own lamp meshes | Runtime meshes | Self-made: `Code/Vehicles/TurnSignals.cs` | Project-owned (the lamp shapes come from the car's model, see V001–V004) | — | 2026-11-30 | ✓ |
+| D001 | Theory course: 70 questions and explanations written for MASAR from the Saudi Traffic Law (the law's Arabic wording kept per question) | Text in code | Self-made: `Code/Game/School/TheoryBank.cs`; sources in `docs/research/DRIVING_TEST.md` | Project-owned text; quotes of the law, a government text | — | 2026-11-30 | ✓ |
 
 ### Selectable cars (third-party, local only, private testing)
 
@@ -70,6 +73,7 @@ T001–T005 were downloaded on 2026-11-14 from ambientCG as 1K-JPG sets; T006–
 |---|---|---|---|---|---|---|---|
 | A001 | Car sound: engine, turbo, tyres, rolling, wind, tyre spray on wet roads (synthesised at runtime, no sound files) | Code | Self-made: `Code/Vehicles/VehicleSoundSynth.cs` | Project-owned | — | 2026-11-26 | ✓ |
 | A002 | Rain sound: wash, drops, roof drumming (synthesised at runtime, no sound files) | Code | Self-made: `Code/Game/WeatherSound.cs` | Project-owned | — | 2026-11-29 | ✓ |
+| A003 | Indicator relay click (synthesised at runtime, no sound file) | Code | Self-made: `Code/Vehicles/VehicleSoundSynth.cs` | Project-owned | — | 2026-11-30 | ✓ |
 
 ## Fonts
 

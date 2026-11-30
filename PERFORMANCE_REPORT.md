@@ -136,6 +136,8 @@ The car drives itself through Tahlia (up to 80 km/h, stops at red lights) while 
 | Day, Aventador SVJ | 57 | 59.9 | 16.67 / 17.35 / 18.84 ms | 66 ms | 1 | 0.74 km, 44 / 80 km/h | 0 | 0.15 m | 4 / 1 |
 | Day, test sedan, city with raised medians (C14, C15) | 177 | 59.9 | 16.67 / 16.69 / 17.00 ms | 47 ms | 0 | 1.87 km, 38 / 78 km/h | 0 | 1.90 m (no seconds off lane) | 6 / 0 |
 | Day, test sedan, Month 4 traffic (SUVs, pickups, minibuses, driver profiles, junction fixes) and pedestrian crossings | 177 | 59.7 | 16.67 / 18.29 / 27.40 ms | 93.5 ms | 7 | 1.85 km, 37 / 78 km/h | 0 | 1.90 m (no seconds off lane) | 5 / 0 |
+| Day, test sedan, Month 5 build (AI and autopilot wait behind the painted stop line, AI give way to the player), run 1 | 177 | 59.7 | 16.67 / 17.76 / 22.27 ms | – | 7 | 1.87 km | 0 | – | – / 2 |
+| Same, run 2 | 177 | 59.8 | 16.67 / 17.39 / 23.39 ms | – | 7 | 1.87 km | 0 | – | – / 1 |
 
 **Weather (M4-1, 2026-11-29, same drive, High, 60 fps cap, the first 27–37 s):**
 
@@ -148,6 +150,8 @@ The car drives itself through Tahlia (up to 80 km/h, stops at red lights) while 
 | Haze, day | 27 | 59.9 | 17.27 / 23.75 ms | 23.9 ms | 0 | 1,090 MB | 0 |
 
 Cost of rain, uncapped (`-masarUncapped`, 57 s each, Ultra's 6,500 drops): clear day 98.4 fps (median frame 9.54 ms), rain 96.3 fps (9.77 ms), so about 0.2 ms a frame on the PC. The two runs stopped at different lights, so this is approximate. Haze and dust only change fog and light: no measurable cost.
+
+**Month 5 (2026-11-30):** six 3-minute runs of the same drive on Month 5 builds gave 59.5–59.9 fps and 0, 6 or 7 frames over 50 ms. So the vehicle prewarm added after Month 4 did not remove those frames; they are still not profiled. One run before the AI give-way fix had a collision: an AI car crossed the autopilot's path at 57 km/h. The other five had none: three before the fix, two with it. AI–AI overlaps: 0–3 per run (KNOWN_ISSUES C4). **The training yard** (`DrivingSchool`, High, 20 s smoke drive) holds 60.0 fps: worst frame 17.3 ms, 253 draw calls, GPU 3.3–7.2 ms. The top-down parking view is a second camera rendering 384 × 384 while you park; not measured on its own. **Driving-school QA** (`-masarSchoolTest`): yard 12/12 checks; road test driven by the autopilot: all 9 junctions, 0 faults, 138 s; driven speeding through red lights: 4–5 serious faults, not passed.
 
 On the PC the streamed city holds the 60 fps cap with at most a handful of frames over 50 ms in 3 minutes (block loads). The Month 4 run: peak Unity memory 1,148 MB (20 vehicle prefabs instead of 8), 0 violations by the autopilot, 0 AI cars over a crossing pedestrian. Its 7 frames over 50 ms (0 in the run before) were not profiled; the likely cause, each vehicle kind being created the first time it spawns, was removed after the run (one of each is made while the map loads), not yet measured. The raised medians added kerbs (212,604 kerb segments, was 194,501) and 851 palms; peak Unity memory on that drive was 1,123 MB (1,060 MB before). The iPad numbers come from the same drive: **pause menu > Benchmark drive** (the report is saved in Files > MASAR > benchmarks).
 
@@ -163,7 +167,7 @@ On the PC the streamed city holds the 60 fps cap with at most a handful of frame
 
 ### EditMode: isolated vehicle model (straight-line harness, flat dry road)
 
-Unity 6000.3.28f1, first run 2026-11-14 on the development PC. **Run 2026-11-29: 33/33 passed** (Month 4: the wet-braking test below and 16 traffic-rule detector tests in `TrafficRulesTests`).
+Unity 6000.3.28f1, first run 2026-11-14 on the development PC. **Run 2026-11-30: 45/45 passed** (Month 4: the wet-braking test below and 16 traffic-rule detector tests in `TrafficRulesTests`; Month 5: 12 driving-school tests in `SchoolTests`: the question bank, the test draw and pass mark, the marking limits, the indicator self-cancel, corrections, rollback, slalom gates, parking judgement, the yard layout and route planning on a small graph).
 
 | Test | Result | Reference range |
 |---|---|---|

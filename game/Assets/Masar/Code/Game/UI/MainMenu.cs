@@ -25,9 +25,11 @@ namespace Masar.Game.UI
         private CanvasGroup[] _rowGroups;
         private Button _firstRow;
         private Text _garageSub, _carCaption;
+        private Text _schoolSub;
         private GameObject _panel;
         private MenuShowroom _showroom;
         private bool _loading;
+        private static bool s_CmdSchoolDone;
 
         private void Start()
         {
@@ -66,6 +68,7 @@ namespace Masar.Game.UI
             UIKit.Place(_list, new Vector2(0, 1), new Vector2(0, 1), new Vector2(84, -290), new Vector2(680, 820));
             UIKit.VStack(_list, 10, new RectOffset(0, 0, 0, 0));
             _firstRow = Row(_list, "FREE DRIVE", "Tahlia Street · Al Rawdah · real Jeddah roads", () => OnDrive("Tahlia"), true).btn;
+            _schoolSub = Row(_list, "DRIVING SCHOOL", SchoolLine(), ToggleSchool, false).sub;
             Row(_list, "TEST BLOCK", "A small Jeddah-style block for testing", () => OnDrive("TestBlock"), false);
             _garageSub = Row(_list, "GARAGE", CarName(), ToggleCars, false).sub;
             Row(_list, "SETTINGS", "Graphics, driving, city and cameras", ToggleSettings, false);
@@ -89,6 +92,17 @@ namespace Masar.Game.UI
             var build = DiagnosticsReport.ReadBuildInfo().build;
             var footer = UIKit.Label(root, $"Alpha · build {build}      Map data © OpenStreetMap contributors (ODbL)", 18, UIKit.TextDim, TextAnchor.LowerLeft);
             UIKit.Place(footer.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(84, 40), new Vector2(1200, 26));
+
+            // QA: "-masarSchool ..." goes straight into a driving-school drive, once per launch
+            var cmd = s_CmdSchoolDone || SmokeTest.Requested ? null : Masar.Game.School.SchoolSession.FromCommandLine();
+            if (cmd != null) { s_CmdSchoolDone = true; LaunchSchool(cmd); return; }
+
+            // Back from a driving-school drive: straight into the school hub
+            if (Masar.Game.School.SchoolSession.ReturnToSchool)
+            {
+                Masar.Game.School.SchoolSession.ReturnToSchool = false;
+                ToggleSchool();
+            }
 
             if (!IntroSequence.Played)
             {
@@ -185,19 +199,21 @@ namespace Masar.Game.UI
         // ------------------------------------------------------------------ drive
 
         /// <summary>Loads a drive scene behind the loading screen (the menu's drive entries; UI capture).</summary>
-        public void OnDrive(string scene)
+        public void OnDrive(string scene) => OnDrive(scene, true);
+
+        private void OnDrive(string scene, bool remember)
         {
             if (_loading) return;
             _loading = true;
             driveScene = Application.CanStreamedLevelBeLoaded(scene) ? scene : "TestBlock";
-            SettingsStore.Current.selectedMap = driveScene;
-            SettingsStore.Save();
+            if (remember) { SettingsStore.Current.selectedMap = driveScene; SettingsStore.Save(); }
             Load();
         }
 
         private void Load()
         {
             bool city = driveScene == "Tahlia";
+            bool yard = driveScene == Masar.Game.School.YardLayout.SceneName;
             var canvas = UIKit.CreateCanvas("Loading", 150);
             DontDestroyOnLoad(canvas.gameObject);
             canvas.gameObject.AddComponent<UIKit.ModalToken>();
@@ -214,10 +230,11 @@ namespace Masar.Game.UI
             }
             var kicker = UIKit.Label(root, "LOADING", 22, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold);
             UIKit.Place(kicker.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(84, 386), new Vector2(1400, 30));
-            var title = UIKit.Label(root, city ? "TAHLIA · AL RAWDAH" : "TEST BLOCK", 84, UIKit.Text, TextAnchor.LowerLeft, FontStyle.Bold);
+            var title = UIKit.Label(root, city ? "TAHLIA · AL RAWDAH" : yard ? "DRIVING SCHOOL YARD" : "TEST BLOCK", 84, UIKit.Text, TextAnchor.LowerLeft, FontStyle.Bold);
             UIKit.Place(title.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(80, 262), new Vector2(1500, 110));
             var sub = UIKit.Label(root, city
                     ? "Jeddah  ·  4.4 × 2.6 km of real OpenStreetMap roads, with the flyovers and tunnels in the map"
+                    : yard ? "Slalom, straight reversing, bay and parallel parking, and a hill start"
                     : "A small Jeddah-style street block for testing the car and the cameras",
                 26, UIKit.TextDim, TextAnchor.UpperLeft);
             UIKit.Place(sub.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(84, 216), new Vector2(1500, 40));
@@ -325,6 +342,27 @@ namespace Masar.Game.UI
         public void ToggleSettings() => Toggle<SettingsPanel>(close => SettingsPanel.Create(_canvas.transform, null, close).gameObject);
 
         public void ToggleDevices() => Toggle<DevicePanel>(close => DevicePanel.Create(_canvas.transform, close).gameObject);
+
+        /// <summary>The driving-school hub (M5-5).</summary>
+        public void ToggleSchool() => Toggle<SchoolPanel>(close => SchoolPanel.Create(_canvas.transform, logo, LaunchSchool, () => { close(); RefreshSchoolLine(); }).gameObject);
+
+        /// <summary>Loads the yard or the city for a driving-school request.</summary>
+        public void LaunchSchool(Masar.Game.School.SchoolRequest r)
+        {
+            if (_panel != null) { Destroy(_panel); _panel = null; }
+            Masar.Game.School.SchoolSession.Pending = r;
+            OnDrive(r.Scene, false);
+        }
+
+        private static string SchoolLine()
+        {
+            if (Masar.Game.School.SchoolProgress.HasLicence) return "Licensed · retake any test";
+            var d = Masar.Game.School.SchoolProgress.Data;
+            int done = (d.theoryPassed ? 1 : 0) + (d.yardPassed ? 1 : 0) + (d.roadPassed ? 1 : 0);
+            return done == 0 ? "Theory, yard and road tests for your licence" : $"{done} of 3 tests passed";
+        }
+
+        private void RefreshSchoolLine() { if (_schoolSub != null) _schoolSub.text = SchoolLine(); }
 
         public void ToggleAbout() => Toggle<AboutPanel>(close => AboutPanel.Create(_canvas.transform, close).gameObject);
     }

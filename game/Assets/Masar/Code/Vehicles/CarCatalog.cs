@@ -31,6 +31,8 @@ namespace Masar.Vehicles
             public string warning;
             public int triangles;
             public bool hasInterior;
+            [Tooltip("Locked in the garage until the driving-school licence is earned (M5-5): the supercars.")]
+            public bool needsLicence;
 
             public bool IsAvailable => prefab != null || !string.IsNullOrEmpty(resourcePath);
 

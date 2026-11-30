@@ -6,7 +6,8 @@
         "UnityEditor.TestRunner",
         "Masar.Core",
         "Masar.Vehicles",
-        "Masar.Game"
+        "Masar.Game",
+        "Masar.World"
     ],
     "includePlatforms": [
         "Editor"

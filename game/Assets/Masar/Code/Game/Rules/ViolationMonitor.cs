@@ -44,6 +44,16 @@ namespace Masar.Game.Rules
         public int LimitKmh { get; private set; }
         public bool InTunnel { get; private set; }
         public string LogPath { get; private set; }
+        /// <summary>The road lane the car is in (aligned with it, within 2.2 m), -1 in a junction or off the lanes. Read by the road examiner (M5-4).</summary>
+        public int CurrentLane { get; private set; } = -1;
+        /// <summary>Distance from the car's centre to the middle of <see cref="CurrentLane"/> (m).</summary>
+        public float LaneOffset { get; private set; }
+        /// <summary>Signed distance from the car's centre to the stop line of the signalized approach it is on (negative past it), or float.MaxValue.</summary>
+        public float StopLineDistance { get; private set; } = float.MaxValue;
+        /// <summary>True while that approach's light is red.</summary>
+        public bool ApproachRed { get; private set; }
+        /// <summary>The approach lane being watched for red lights, -1 if none.</summary>
+        public int ApproachLane => _approach;
 
         readonly SpeedingDetector _speeding = new SpeedingDetector();
         readonly RedLightDetector _red = new RedLightDetector();
@@ -162,6 +172,8 @@ namespace Masar.Game.Rules
                 else if (n.dot < -0.5f && n.lat < 1.6f) opposed = true;
             }
             if (lane >= 0) LimitKmh = Mathf.RoundToInt(Graph.lanes[lane].speed * 3.6f);
+            CurrentLane = lane;
+            LaneOffset = lane >= 0 ? bestLat : 0f;
 
             // ---- speeding
             if (_speeding.Step(dt, speed * 3.6f, LimitKmh))
@@ -193,6 +205,7 @@ namespace Masar.Game.Rules
                 else if (SignalAhead(_approach, out var j, out int group))
                     red = SignalClock.Get(j.greenTime, j.cycleOffset, group, Time.time) == SignalClock.State.Red;
             }
+            StopLineDistance = dist; ApproachRed = red;
             if (_red.Step(_approach, dist, red)) Report(Violation.RedLight, "Crossed the stop line on red");
 
             // ---- wrong way: only lanes against the car under it, outside junctions

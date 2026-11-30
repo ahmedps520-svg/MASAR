@@ -22,6 +22,7 @@ namespace Masar.Input
         public static bool RequestReset;
         public static bool RequestHeadlights;
         public static bool RequestSelectPark, RequestSelectReverse, RequestSelectNeutral, RequestSelectDrive;
+        public static bool RequestIndicatorLeft, RequestIndicatorRight, RequestHazards;
 
         /// <summary>Time.unscaledTime of the last touch interaction.</summary>
         public static float LastActivityTime = -100f;

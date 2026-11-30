@@ -34,6 +34,15 @@ namespace Masar.Game
         private TimeOfDay _timeOfDay;
         private Masar.Game.Rules.ViolationMonitor _violations;
         private readonly List<Renderer> _renderers = new List<Renderer>();
+        private Masar.Game.School.SchoolRequest _school;
+        private Masar.Game.School.YardExam _yard;
+        private Masar.Game.School.RoadExam _road;
+        private bool _holdTime;
+
+        /// <summary>The driving-school request of this drive (null in free drive).</summary>
+        public Masar.Game.School.SchoolRequest School => _school;
+        public Masar.Game.School.YardExam Yard => _yard;
+        public Masar.Game.School.RoadExam Road => _road;
 
         /// <summary>Traffic violations of this drive (city maps only, else null).</summary>
         public Masar.Game.Rules.ViolationMonitor Violations => _violations;
@@ -45,6 +54,10 @@ namespace Masar.Game
         private void Awake()
         {
             if (vehicle == null) vehicle = FindFirstObjectByType<VehicleController>();
+            // A driving-school drive (M5-5), handed over by the school menu
+            var req = Masar.Game.School.SchoolSession.Pending;
+            Masar.Game.School.SchoolSession.Pending = null;
+            if (req != null && req.Scene == SceneManager.GetActiveScene().name) _school = req;
             var catalog = CarCatalog.Instance;
             if (catalog == null || vehicle == null) return;
             string id = SettingsStore.Current.selectedCar;
@@ -52,7 +65,9 @@ namespace Masar.Game
             int ai = System.Array.IndexOf(args, "-masarCar");
             if (ai >= 0 && ai + 1 < args.Length) id = args[ai + 1];
             else if (System.Array.IndexOf(args, "-masarSmokeTest") >= 0) id = "test_sedan";   // deterministic perf baselines
-            var entry = catalog.FindOrDefault(id);
+            // Tests are taken in the school car; other drives in an unlocked car (the supercars need the licence)
+            if (_school != null && _school.IsTest) id = Masar.Game.School.CarAccess.SchoolCarId;
+            var entry = Masar.Game.School.CarAccess.Resolve(catalog, id);
             if (entry == null || (entry.prefab != null && entry.prefab.name == vehicle.gameObject.name)) return;
             var v = Replace(vehicle, entry, vehicle.transform.position, vehicle.transform.rotation);
             if (v == null) return;
@@ -94,6 +109,9 @@ namespace Masar.Game
             if (_timeOfDay) _timeOfDay.Apply(_timeOfDay.Current, _timeOfDay.CurrentWeather, v);
             if (_hud) _hud.vehicle = v;
             if (_violations) _violations.SetCar(v);
+            if (_yard) _yard.SetCar(v);
+            if (_road) _road.SetCar(v);
+            Masar.Vehicles.TurnSignals.Ensure(v);
             GetComponentsInScene(_renderers);
             Debug.Log($"[MASAR] Switched car: {entry.displayName} ({entry.id})");
         }
@@ -146,8 +164,10 @@ namespace Masar.Game
                 _hud.violations = _violations;
                 ApplyTimeOfDay(s, false);   // sets the visibility the headlight rule needs
             }
+            Masar.Vehicles.TurnSignals.Ensure(vehicle);
             RefreshTouchControls();
             SettingsStore.Changed += OnSettingsChanged;
+            if (_school != null) StartSchool(_school);
 
             // Count visible renderers for the perf overlay (real Renderer.isVisible, sampled twice a second)
             GetComponentsInScene(_renderers);
@@ -163,11 +183,14 @@ namespace Masar.Game
             }
         }
 
-        private static void ApplyPopulation(MasarSettings s)
+        private void ApplyPopulation(MasarSettings s)
         {
             var args = System.Environment.GetCommandLineArgs();
             int ti = System.Array.IndexOf(args, "-masarTraffic");
             Masar.World.Traffic.TrafficSystem.Density = ti >= 0 && ti + 1 < args.Length && int.TryParse(args[ti + 1], out var td) ? td : s.trafficDensity;
+            // The road test is driven in traffic, at least light
+            if (_school != null && _school.Mode == Masar.Game.School.SchoolMode.RoadTest)
+                Masar.World.Traffic.TrafficSystem.Density = Mathf.Max(1, Masar.World.Traffic.TrafficSystem.Density);
             int pi = System.Array.IndexOf(args, "-masarPedestrians");
             Masar.World.Traffic.PedestrianSystem.Density = pi >= 0 && pi + 1 < args.Length && int.TryParse(args[pi + 1], out var pd) ? pd : s.pedestrianDensity;
         }
@@ -198,6 +221,7 @@ namespace Masar.Game
             if (_timeOfDay == null) return;
             var want = (TimeOfDay.Mode)Mathf.Clamp(IntArg("-masarTimeOfDay", s.timeOfDay), 0, 2);
             var weather = (Weather)Mathf.Clamp(IntArg("-masarWeather", s.weather), 0, 3);
+            if (_school != null && _school.IsTest) { want = TimeOfDay.Mode.Day; weather = Weather.Clear; }   // tests: by day, clear weather
             if (force || want != _timeOfDay.Current || weather != _timeOfDay.CurrentWeather) _timeOfDay.Apply(want, weather, vehicle);
             if (_violations) _violations.PoorVisibility = want == TimeOfDay.Mode.Night || weather == Weather.Dust || weather == Weather.Rain;
         }
@@ -242,11 +266,58 @@ namespace Masar.Game
         {
             var router = GameServices.Instance.Input;
             if (router.Actions.Pause) SetPaused(!_paused);
+            if (_holdTime && !_paused && Time.timeScale != 0f) { Time.timeScale = 0f; router.MenuOpen = true; }
             if (_bench != null && _bench.Running && _benchStatus != null)
             {
                 int left = Mathf.Max(0, Mathf.CeilToInt(_bench.Seconds - _bench.Elapsed));
                 _benchStatus.text = $"Benchmark drive · {left / 60}:{left % 60:00} left · {_bench.Autopilot.State} · pause to stop";
             }
+        }
+
+        // ------------------------------------------------------------------ driving school (M5-3 to M5-5)
+
+        /// <summary>
+        /// Starts a yard or road examiner for this drive. <paramref name="open"/> false leaves the
+        /// briefing to the caller (QA runs set their switches first). Returns the examiner, or null if
+        /// this map cannot host the request.
+        /// </summary>
+        public MonoBehaviour StartSchool(Masar.Game.School.SchoolRequest r, bool open = true)
+        {
+            _school = r;
+            ApplyTimeOfDay(SettingsStore.Current, false);
+            if (_hud) _hud.muteViolationBanner = true;
+            ApplyPopulation(SettingsStore.Current);
+            if (r.IsYard)
+            {
+                if (SceneManager.GetActiveScene().name != Masar.Game.School.YardLayout.SceneName) return null;
+                _yard = Masar.Game.School.YardExam.Begin(this, vehicle, _canvas.transform, r);
+                if (open) _yard.Open();
+                return _yard;
+            }
+            var graph = LaneAutopilot.FindGraph();
+            if (graph == null || _violations == null) return null;
+            if (spawnPoint) vehicle.Teleport(spawnPoint.position, spawnPoint.rotation);
+            if (cameraRig != null) cameraRig.Snap();
+            _road = Masar.Game.School.RoadExam.Begin(this, vehicle, _canvas.transform, r, _violations, graph);
+            if (open) _road.Open();
+            return _road;
+        }
+
+        /// <summary>Freezes the drive while an examiner's card is up (the pause menu still works over it).</summary>
+        public void HoldTime(bool on)
+        {
+            _holdTime = on;
+            if (_paused) return;
+            Time.timeScale = on ? 0f : 1f;
+            GameServices.Instance.Input.MenuOpen = on;
+        }
+
+        /// <summary>Back to the main menu, which opens the driving-school hub again.</summary>
+        public void LeaveSchoolDrive()
+        {
+            _holdTime = false;
+            Masar.Game.School.SchoolSession.ReturnToSchool = true;
+            SceneManager.LoadScene(menuScene);
         }
 
         // ------------------------------------------------------------------ benchmark drive
@@ -256,6 +327,7 @@ namespace Masar.Game
         {
             SetPaused(false);
             if (spawnPoint) vehicle.Teleport(spawnPoint.position, spawnPoint.rotation);
+            cameraRig.Snap();
             if (_bench == null) _bench = gameObject.AddComponent<DriveBenchmark>();
             _bench.Seconds = 180f;
             _bench.Finished -= OnBenchmarkFinished;
@@ -333,9 +405,9 @@ namespace Masar.Game
         {
             bool stopBench = paused && _bench != null && _bench.Running;
             _paused = paused;
-            Time.timeScale = paused ? 0f : 1f;
+            Time.timeScale = paused || _holdTime ? 0f : 1f;
             AudioListener.pause = paused;
-            GameServices.Instance.Input.MenuOpen = paused;
+            GameServices.Instance.Input.MenuOpen = paused || _holdTime;
             if (_subPanel) { Destroy(_subPanel); _subPanel = null; }
             if (paused) BuildPauseMenu();
             else if (_pause) { Destroy(_pause); _pause = null; }
@@ -356,26 +428,35 @@ namespace Masar.Game
             var title = UIKit.Label(col, "Paused", 54, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Size(title, 90);
             UIKit.Size(UIKit.Button(col, "Resume", () => SetPaused(false), 30, UIKit.Accent), 84);
+            bool test = _school != null && _school.IsTest;
             var current = CarCatalog.Instance != null ? CarCatalog.Instance.FindOrDefault(SettingsStore.Current.selectedCar) : null;
-            UIKit.Size(UIKit.Button(col, "Change car" + (current != null ? $" ({current.displayName})" : ""), OpenCars, 28), 76);
+            if (!test)   // tests are taken in the school car
+                UIKit.Size(UIKit.Button(col, "Change car" + (current != null ? $" ({current.displayName})" : ""), OpenCars, 28), 76);
             UIKit.Size(UIKit.Button(col, $"Settings (camera: {CameraName(cameraRig.mode)})", OpenSettings, 28), 76);
             UIKit.Size(UIKit.Button(col, "Input devices & wheel test", OpenDevices, 28), 76);
             DiagnosticsButton.Create(col, "pause-menu", 76f);
-            if (Masar.Game.LaneAutopilot.FindGraph() != null)
+            if (_school == null && Masar.Game.LaneAutopilot.FindGraph() != null)
                 UIKit.Size(UIKit.Button(col, "Benchmark drive (3 min, drives itself)", StartBenchmark, 28), 76);
             if (_violations)
                 UIKit.Size(UIKit.Button(col, $"Traffic violations this drive: {_violations.Events.Count}", ShowViolations, 28), 76);
-            UIKit.Size(UIKit.Button(col, "Reset vehicle to start", () =>
-            {
-                if (spawnPoint) vehicle.Teleport(spawnPoint.position, spawnPoint.rotation); else vehicle.ResetUpright();
-                SetPaused(false);
-            }, 28), 76);
-            UIKit.Size(UIKit.Button(col, "Main menu", () => SceneManager.LoadScene(menuScene), 28), 76);
+            if (_yard != null && !test)
+                UIKit.Size(UIKit.Button(col, "Restart this exercise", () => { SetPaused(false); _yard.RestartExercise(); }, 28), 76);
+            else if (!test)
+                UIKit.Size(UIKit.Button(col, "Reset vehicle to start", () =>
+                {
+                    if (spawnPoint) vehicle.Teleport(spawnPoint.position, spawnPoint.rotation); else vehicle.ResetUpright();
+                    cameraRig.Snap();
+                    SetPaused(false);
+                }, 28), 76);
+            if (_school != null)
+                UIKit.Size(UIKit.Button(col, test ? "Leave the test (not recorded)" : "End practice", LeaveSchoolDrive, 28), 76);
+            else
+                UIKit.Size(UIKit.Button(col, "Main menu", () => SceneManager.LoadScene(menuScene), 28), 76);
 
             var help = UIKit.Label(bg.transform,
                 "Keyboard: W/S throttle-brake · A/D steer · Space handbrake · E/Q gear lever (auto) or shift (manual) · M auto/manual · " +
-                "C/V camera · L lights · Backspace reset · I ignition · F3 overlay · Esc pause · Free camera: WASD/arrows + PgUp/PgDn, hold right mouse to look\n" +
-                "Gamepad: RT/LT throttle-brake · left stick steer · A handbrake · RB/LB gear · Y camera · X lights · View reset · Menu pause · right stick look",
+                "C/V camera · L lights · Z/X indicators · H hazards · Backspace reset · I ignition · F3 overlay · Esc pause · Free camera: WASD/arrows + PgUp/PgDn, hold right mouse to look\n" +
+                "Gamepad: RT/LT throttle-brake · left stick steer · A handbrake · RB/LB gear · Y camera · X lights · D-pad left/right indicators · B hazards · View reset · Menu pause · right stick look",
                 20, UIKit.TextDim, TextAnchor.LowerCenter);
             UIKit.Anchor(help.rectTransform, new Vector2(0.05f, 0.02f), new Vector2(0.95f, 0.14f), Vector2.zero, Vector2.zero);
         }

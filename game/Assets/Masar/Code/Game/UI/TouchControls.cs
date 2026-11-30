@@ -49,6 +49,10 @@ namespace Masar.Game.UI
             MakeButton(root, "II", new Vector2(1, 1), new Vector2(-90, -30), () => TouchInputState.RequestPause = true, 110, 80);
             MakeButton(root, "LIGHTS", new Vector2(1, 1), new Vector2(-370, -30), () => TouchInputState.RequestHeadlights = true, 130, 80);
             MakeButton(root, "RESET", new Vector2(1, 1), new Vector2(-520, -30), () => TouchInputState.RequestReset = true, 130, 80);
+            // Turn indicators and hazards (M5-1), top left
+            MakeButton(root, "←", new Vector2(0, 1), new Vector2(140, -30), () => TouchInputState.RequestIndicatorLeft = true, 110, 80);
+            MakeButton(root, "→", new Vector2(0, 1), new Vector2(262, -30), () => TouchInputState.RequestIndicatorRight = true, 110, 80);
+            MakeButton(root, "HAZARD", new Vector2(0, 1), new Vector2(414, -30), () => TouchInputState.RequestHazards = true, 140, 80);
 
             // Look zone (top middle): drag to look around in interior cameras / orbit the chase camera
             var lookZone = UIKit.Panel(root, "LookZone", new Color(1, 1, 1, 0f));

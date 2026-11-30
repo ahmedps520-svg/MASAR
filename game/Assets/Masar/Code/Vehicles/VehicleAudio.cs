@@ -90,6 +90,9 @@ namespace Masar.Vehicles
                         if (_recorded.Count < SampleRate * 120) _recorded.Add(data[i]);
         }
 
+        /// <summary>The indicator relay: one click per lamp change (TurnSignals).</summary>
+        public void RelayClick() { if (_synth != null) _synth.Clicks++; }
+
         /// <summary>Writes what was recorded as 16-bit mono PCM WAV. Returns the sample count.</summary>
         public int SaveRecording(string path)
         {

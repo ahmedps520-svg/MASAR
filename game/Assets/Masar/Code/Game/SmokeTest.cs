@@ -202,6 +202,15 @@ namespace Masar.Game
                 Application.Quit(0);
                 yield break;
             }
+            // "-masarSchoolTest yard|road|roadbad": the driving-school examiners against known drives (M5-3, M5-4)
+            string schoolMode = Arg("-masarSchoolTest");
+            if (!string.IsNullOrEmpty(schoolMode) && session != null)
+            {
+                yield return gameObject.AddComponent<Masar.Game.School.SchoolQa>().Run(session, schoolMode.ToLowerInvariant(), dir);
+                yield return new WaitForSeconds(0.5f);
+                Application.Quit(0);
+                yield break;
+            }
             // "-masarAutopilot": drive the lane graph (city maps) and add the benchmark numbers to the report
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-masarAutopilot") >= 0)
             {

@@ -152,7 +152,7 @@ namespace Masar.World.Traffic
 
                 float gap = float.MaxValue, leaderV = 0f;
                 Leader(c, ref gap, ref leaderV);
-                if (lane.junction < 0 && c.next >= 0) JunctionStop(c, ref gap, ref leaderV);
+                if (lane.junction < 0 && c.next >= 0) JunctionStop(c, ref gap, ref leaderV, havePlayer, pp, pv);
                 if (havePlayer) PlayerObstacle(c, pp, pv, ref gap, ref leaderV);
                 CrosserObstacle(c, ref gap, ref leaderV);
 
@@ -256,7 +256,7 @@ namespace Masar.World.Traffic
             }
         }
 
-        void JunctionStop(Car c, ref float gap, ref float leaderV)
+        void JunctionStop(Car c, ref float gap, ref float leaderV, bool havePlayer, Vector3 pp, Vector3 pv)
         {
             var lane = graph.lanes[c.lane];
             var conn = graph.lanes[c.next];
@@ -265,11 +265,14 @@ namespace Masar.World.Traffic
             if (remain > 70f) return;
             bool signalStop = false, conflictStop = false;
             var j = graph.junctions[conn.junction];
+            // Where to wait: at a signal, behind the painted stop line (StopLineSetback before the lane end);
+            // elsewhere at the lane end. As a bumper gap for IDM (S0 then leaves about a metre).
+            float toLine = j.signal ? remain - CityGraph.StopLineSetback - c.half : remain - c.half;
             if (j.signal)
             {
                 var st = SignalClock.Get(j.greenTime, j.cycleOffset, conn.signalGroup, Time.time);
                 if (st == SignalClock.State.Red) signalStop = true;
-                else if (st == SignalClock.State.Amber && remain > c.v * c.v / (2f * Profiles[c.profile].AmberDecel) + 1f) signalStop = true;
+                else if (st == SignalClock.State.Amber && toLine > c.v * c.v / (2f * Profiles[c.profile].AmberDecel) + 1f) signalStop = true;
             }
             if (!signalStop)
             {
@@ -289,6 +292,9 @@ namespace Masar.World.Traffic
                     else theirs = tOther < tSelf;                                  // otherwise the first to arrive goes
                     if (theirs) conflictStop = true;
                 }
+                // The player's car: AI cars that must give way (turning left across oncoming traffic, a U-turn,
+                // or any move at an unsignalized junction) also give way to the player heading into the junction
+                if (!conflictStop && havePlayer && (!j.signal || conn.turn >= 2) && PlayerHeadingInto(c, j, conn.turn == 0, pp, pv)) conflictStop = true;
                 if (!conflictStop && conn.nextCount == 1)
                 {
                     int exitLane = graph.next[conn.nextStart];
@@ -300,9 +306,10 @@ namespace Masar.World.Traffic
                     if (exit.Count > 0 && exit[0].s < exit[0].half + c.half + 3f && exit[0].v < 2f) conflictStop = true;
                 }
             }
-            // Too close to stop for a light that has just changed: carry on. A conflict always makes it wait.
-            if (signalStop && remain < 0.5f) signalStop = false;
-            if ((signalStop || conflictStop) && remain - 1f < gap) { gap = Mathf.Max(0.1f, remain - 1f); leaderV = 0f; }
+            // Already over the line when the light changed: carry on. A conflict always makes it wait.
+            if (signalStop && toLine < 0f) signalStop = false;
+            float stopGap = toLine + (S0 - 1f);
+            if ((signalStop || conflictStop) && stopGap < gap) { gap = Mathf.Max(0.1f, stopGap); leaderV = 0f; }
         }
 
         /// <summary>True if a moving car is about to enter the connector (on its approach, heading for it, within reach), with its time to the line.</summary>
@@ -318,6 +325,30 @@ namespace Masar.World.Traffic
                     time = Mathf.Min(time, rem / o.v);
                 }
             return time < float.MaxValue;
+        }
+
+        /// <summary>
+        /// True if the player's car is heading into this junction, due within 6 s (or standing in it), and is
+        /// not travelling this car's way. The traffic does not know which lane the player is in, so it
+        /// treats any such approach as a path it must give way to.
+        /// </summary>
+        static bool PlayerHeadingInto(Car c, CityGraph.Junction j, bool straight, Vector3 pp, Vector3 pv)
+        {
+            Vector3 toJ = j.position - pp;
+            if (Mathf.Abs(toJ.y) > 3f) return false;   // a flyover or a tunnel
+            toJ.y = 0f;
+            float dist = toJ.magnitude;
+            if (dist > 50f) return false;
+            Vector3 v = pv; v.y = 0f;
+            float sp = v.magnitude;
+            if (sp < 1.5f) return dist < 9f;   // standing in the junction
+            if (Vector3.Dot(v, toJ) < 0.3f * sp * dist) return false;   // not heading into it
+            if (dist / sp > 6f) return false;
+            Vector3 cf = c.view.transform.forward; cf.y = 0f;
+            float along = Vector3.Dot(v / sp, cf.normalized);
+            if (along > 0.7f) return false;              // the same way as this car: behind or beside it, not crossing
+            if (straight && along < -0.7f) return false; // oncoming while this car goes straight on: the paths do not cross
+            return true;
         }
 
         void PlayerObstacle(Car c, Vector3 pp, Vector3 pv, ref float gap, ref float leaderV)

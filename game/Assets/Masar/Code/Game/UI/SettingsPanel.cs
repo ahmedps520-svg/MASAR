@@ -48,6 +48,23 @@ namespace Masar.Game.UI
                 () => s.showTouchControls ? 0 : 1,
                 i => { s.showTouchControls = i == 0; SettingsStore.Save(); });
 
+            // ---- driving school (M5-5)
+            Section(content, "Driving school");
+            UIKit.Segmented(content, "Cars that need the licence (the supercars)", new[] { "Locked until licensed", "All unlocked (testing)" },
+                () => s.unlockAllCars ? 1 : 0,
+                i => { s.unlockAllCars = i == 1; SettingsStore.Save(); });
+            Text resetLabel = null;
+            bool armed = false;
+            var reset = UIKit.Button(content, "Reset driving-school progress", () =>
+            {
+                if (!armed) { armed = true; if (resetLabel) resetLabel.text = "Tap again to erase all tests passed and the licence"; return; }
+                Masar.Game.School.SchoolProgress.Reset();
+                armed = false;
+                if (resetLabel) resetLabel.text = "Progress reset";
+            }, 24);
+            resetLabel = UIKit.ButtonLabel(reset);
+            UIKit.Size(reset, 64);
+
             // ---- sound
             Section(content, "Sound");
             UIKit.SliderRow(content, "Sound volume (engine, tyres, wind, rain)", 0f, 1f, s.soundVolume, v => (v * 100f).ToString("F0") + "%",

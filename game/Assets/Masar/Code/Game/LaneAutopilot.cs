@@ -22,6 +22,8 @@ namespace Masar.Game
         /// <summary>QA (violation test, M4-2): drive this many times the road limits, and through red lights.</summary>
         public float LimitFactor = 1f;
         public bool IgnoreSignals;
+        /// <summary>Road test (M5-4): picks the connector to take at the end of a lane (-1 = the autopilot's own choice).</summary>
+        public System.Func<int, int> NextLaneChooser;
 
         public DriverControls Controls { get; private set; }
         public DriverActions Actions { get; private set; }
@@ -32,11 +34,21 @@ namespace Masar.Game
         public float LateralError { get; private set; }
         public string State { get; private set; } = "starting";
         public bool HasRoute => _route.Count > 0;
+        /// <summary>The lane the car is on (the first lane of the route), -1 before Begin.</summary>
+        public int CurrentLane => _route.Count > 0 ? _route[0] : -1;
+
+        /// <summary>Forgets the lanes chosen ahead and chooses again (after <see cref="NextLaneChooser"/> changed).</summary>
+        public void Replan()
+        {
+            if (_route.Count > 1) _route.RemoveRange(1, _route.Count - 1);
+            if (_route.Count > 0) Extend();
+        }
 
         VehicleController _car;
         CityGraph _g;
         readonly List<int> _route = new List<int>();
         float _s, _steer;
+        float _front = 2.4f;   // how far the car reaches ahead of its centre (m)
         readonly Dictionary<int, bool> _deadEnd = new Dictionary<int, bool>();
         System.Random _rnd = new System.Random(11);
         readonly RaycastHit[] _hits = new RaycastHit[16];
@@ -52,6 +64,7 @@ namespace Masar.Game
         public bool Begin(VehicleController car, CityGraph graph)
         {
             _car = car; _g = graph;
+            if (car != null) _front = Masar.Game.School.CarFootprint.FromColliders(car.transform).Front;
             _route.Clear();
             if (_car != null && _car.Simulation != null)
             {
@@ -103,6 +116,7 @@ namespace Masar.Game
 
         int ChooseNext(int lane)
         {
+            if (NextLaneChooser != null) { int forced = NextLaneChooser(lane); if (forced >= 0) return forced; }
             var l = _g.lanes[lane];
             if (l.nextCount == 0) return -1;
             float total = 0f;
@@ -190,6 +204,21 @@ namespace Masar.Game
             _g.Sample(_route[0], _s, out pos, out tan);
         }
 
+        /// <summary>The first turn on the route ahead within a distance: +1 right, -1 left (U-turns too), 0 none. For signalling.</summary>
+        public int UpcomingTurn(float within, out float distance)
+        {
+            distance = 0f;
+            if (_g == null || _route.Count == 0) return 0;
+            distance = _g.lanes[_route[0]].length - _s;
+            for (int k = 1; k < _route.Count && distance < within; k++)
+            {
+                var l = _g.lanes[_route[k]];
+                if (l.junction >= 0 && l.turn != 0) return l.turn == 1 ? 1 : -1;
+                distance += l.length;
+            }
+            return 0;
+        }
+
         // ------------------------------------------------------------------ control
 
         void FixedUpdate()
@@ -226,10 +255,11 @@ namespace Masar.Game
                 {
                     var j = _g.junctions[l.junction];
                     var st = SignalClock.Get(j.greenTime, j.cycleOffset, l.signalGroup, Time.time);
-                    bool canStop = dist > v * v / (2f * 4f) + 1f;
+                    bool canStop = dist - CityGraph.StopLineSetback - _front > v * v / (2f * 4f) + 1f;
                     if (st == SignalClock.State.Red || (st == SignalClock.State.Amber && canStop))
                     {
-                        float stopAt = Mathf.Max(0f, dist - 2f);
+                        // The front 1 m before the painted stop line (which is StopLineSetback before the lane end)
+                        float stopAt = Mathf.Max(0f, dist - CityGraph.StopLineSetback - (_front + 1f));
                         float vs = Mathf.Sqrt(2f * Decel * stopAt);
                         if (vs < vt) { vt = stopAt < 0.5f ? 0f : vs; why = "red light"; }
                     }

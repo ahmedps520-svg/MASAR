@@ -63,6 +63,7 @@ namespace Masar.EditorTools
         {
             Configure();
             TestBlockBuilder.BuildAll();
+            SchoolYardBuilder.Build();       // driving-school training yard (M5-3)
             ImportedCarBuilder.BuildAll();   // selectable cars + catalog (imported models are local only)
             City.OsmCityBuilder.BuildTahlia();   // real map from data/osm (OSM, ODbL)
             AssetDatabase.SaveAssets();

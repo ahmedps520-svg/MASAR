@@ -15,12 +15,19 @@ namespace Masar.Game.UI
         private Text _camera;
         /// <summary>Traffic violations on city maps (M4-2): the speed-limit sign and the violation banner.</summary>
         public Masar.Game.Rules.ViolationMonitor violations;
+        /// <summary>A driving-school examiner is marking this drive: its own notices replace the violation banner.</summary>
+        public bool muteViolationBanner;
         private RectTransform _limitSign;
         private Text _limit;
         private Image _banner;
         private Text _bannerText;
         private float _bannerUntil;
         private float _cameraMsgUntil;
+        private Text _indL, _indR;
+        private TurnSignals _signals;
+        private VehicleController _signalsFor;
+        private static readonly Color IndicatorGreen = new Color(0.2f, 0.95f, 0.35f, 1f);
+        private static readonly Color IndicatorDim = new Color(1f, 1f, 1f, 0.12f);
 
         public static DriveHud Create(Transform parent, VehicleController v)
         {
@@ -44,6 +51,12 @@ namespace Masar.Game.UI
             UIKit.Anchor(rpmBg.rectTransform, new Vector2(0.06f, 0.24f), new Vector2(0.94f, 0.30f), Vector2.zero, Vector2.zero);
             hud._rpmFill = UIKit.Panel(rpmBg.transform, "RpmFill", UIKit.Accent);
             UIKit.Anchor(hud._rpmFill.rectTransform, Vector2.zero, new Vector2(0, 1), Vector2.zero, Vector2.zero);
+
+            // Turn indicator arrows (M5-1), top corners of the cluster
+            hud._indL = UIKit.Label(card.transform, "←", 40, IndicatorDim, TextAnchor.UpperLeft, FontStyle.Bold);
+            UIKit.Anchor(hud._indL.rectTransform, new Vector2(0.03f, 0.74f), new Vector2(0.25f, 0.99f), Vector2.zero, Vector2.zero);
+            hud._indR = UIKit.Label(card.transform, "→", 40, IndicatorDim, TextAnchor.UpperRight, FontStyle.Bold);
+            UIKit.Anchor(hud._indR.rectTransform, new Vector2(0.75f, 0.74f), new Vector2(0.97f, 0.99f), Vector2.zero, Vector2.zero);
 
             hud._info = UIKit.Label(card.transform, "", 20, UIKit.TextDim, TextAnchor.MiddleLeft);
             UIKit.Anchor(hud._info.rectTransform, new Vector2(0.06f, 0.02f), new Vector2(0.98f, 0.22f), Vector2.zero, Vector2.zero);
@@ -74,7 +87,7 @@ namespace Masar.Game.UI
         /// <summary>Shows a violation for a few seconds (when Settings > World > Traffic violations is on).</summary>
         public void ShowViolation(Masar.Game.Rules.ViolationEvent e)
         {
-            if (!SettingsStore.Current.showViolations || _banner == null) return;
+            if (!SettingsStore.Current.showViolations || _banner == null || muteViolationBanner) return;
             string fine = e.FineText;
             _bannerText.text = $"{e.Rule.Title}\n<size=20>{e.Detail}{(fine.Length > 0 ? " · " + fine : "")} · {e.Rule.Source}</size>";
             _banner.gameObject.SetActive(true);
@@ -108,6 +121,10 @@ namespace Masar.Game.UI
                 if (on) _limit.text = lim.ToString();
             }
             if (vehicle == null || vehicle.Simulation == null || !show) return;
+            if (_signalsFor != vehicle) { _signalsFor = vehicle; _signals = TurnSignals.Ensure(vehicle); }
+            bool lit = _signals != null && _signals.LampLit;
+            _indL.color = lit && (_signals.Direction < 0 || _signals.Hazards) ? IndicatorGreen : IndicatorDim;
+            _indR.color = lit && (_signals.Direction > 0 || _signals.Hazards) ? IndicatorGreen : IndicatorDim;
             var t = vehicle.Telemetry;
             _speed.text = Mathf.RoundToInt(Mathf.Abs(t.ForwardSpeedMs) * 3.6f).ToString();
 

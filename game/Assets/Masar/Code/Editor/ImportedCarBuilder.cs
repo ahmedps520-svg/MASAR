@@ -49,6 +49,7 @@ namespace Masar.EditorTools
             public string Tire, Carrier, Steering, Head, Tail, Reverse, Position, Paint, Glass, Drop;
             public string FrontHint;   // parts that are at the front of the car (grille), when no lamp pattern says so
             public bool AutoLamps;
+            public bool NeedsLicence;  // locked in the garage until the driving-school licence (M5-5)
             public float Wheelbase;    // > 0: rescale the model so its wheelbase matches the real car
             public float FrontShare = 0.6f, ComHeight = 0.52f;
             public Action<VehicleDefinition> Tune;
@@ -100,6 +101,7 @@ namespace Masar.EditorTools
                 Tail = @"lights_brakes|lights_position_back", Position = @"lights_position_front_and_back", Reverse = @"lights_reverse",
                 FrontShare = 0.43f, ComHeight = 0.42f,
                 Tune = d => Supercar(d, 1525f, 1f),
+                NeedsLicence = true,
             },
             new Spec
             {
@@ -111,6 +113,7 @@ namespace Masar.EditorTools
                 AutoLamps = true, Drop = @"(^|/)Plane", Wheelbase = 2.70f,
                 FrontShare = 0.42f, ComHeight = 0.42f,
                 Tune = d => Supercar(d, 1600f, 1.4f),
+                NeedsLicence = true,
             },
         };
 
@@ -236,6 +239,7 @@ namespace Masar.EditorTools
                             credit = spec.Credit, license = spec.License, warning = spec.Warning,
                             triangles = CountTriangles(existing),
                             hasInterior = existing.GetComponent<VehicleVisuals>()?.steeringWheel != null,
+                            needsLicence = spec.NeedsLicence,
                         });
                     continue;
                 }
@@ -610,6 +614,7 @@ namespace Masar.EditorTools
                 id = spec.Id, displayName = spec.Name, summary = spec.Summary, prefab = prefab,
                 credit = spec.Credit, license = spec.License, warning = spec.Warning,
                 triangles = tris, hasInterior = hasSteer,
+                needsLicence = spec.NeedsLicence,
             };
         }
 

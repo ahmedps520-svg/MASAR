@@ -31,6 +31,8 @@ namespace Masar.Vehicles
         public float Volume = 0.8f;
         /// <summary>0 = deterministic pulses (tests). The default gives the small cylinder-to-cylinder variation.</summary>
         public float Roughness = 1f;
+        /// <summary>Indicator relay: the main thread adds one per lamp change; each new count plays a click (odd = on, even = off).</summary>
+        public int Clicks;
 
         readonly int _sr;
         float _rpm, _load, _speed, _slip, _interior, _boost, _blowOff, _vol;
@@ -38,8 +40,11 @@ namespace Masar.Vehicles
         double _firePhase;
         int _cyl;
         float _pulseEnv, _pulseAmp;
-        Resonator _body, _pipe, _intake, _squealBand, _windBand, _sprayBand;
+        Resonator _body, _pipe, _intake, _squealBand, _windBand, _sprayBand, _clickBand;
         float _wet;
+        int _clicksSeen;
+        float _clickEnv;
+        bool _clickOn;
         float _rollLp, _rollLp2, _muffle1, _muffle2, _dc, _dcOut;
         double _whinePhase, _squealPhase;
         float _squealWander;
@@ -58,6 +63,7 @@ namespace Masar.Vehicles
             _squealBand.Set(_sr, 1050f, 6f);
             _windBand.Set(_sr, 900f, 0.7f);
             _sprayBand.Set(_sr, 3200f, 0.6f);
+            _clickBand.Set(_sr, 2600f, 3f);
         }
 
         float Noise() { _rng ^= _rng << 13; _rng ^= _rng >> 17; _rng ^= _rng << 5; return (_rng & 0xFFFFFF) / 8388608f - 1f; }
@@ -153,6 +159,14 @@ namespace Masar.Vehicles
                 _muffle1 += (ext - _muffle1) * muffleK;
                 _muffle2 += (_muffle1 - _muffle2) * muffleK;
                 float mix = Mathf.Lerp(ext, _muffle2 * 1.35f, _interior);
+                // ---- indicator relay (in the dashboard: as loud inside as outside)
+                int clicks = Clicks;
+                if (clicks != _clicksSeen) { _clickOn = (clicks & 1) == 1; _clicksSeen = clicks; _clickEnv = 1f; }
+                if (_clickEnv > 0.001f)
+                {
+                    mix += _clickBand.Process(Noise() * _clickEnv) * (_clickOn ? 0.55f : 0.4f);
+                    _clickEnv *= _clickOn ? 0.9965f : 0.995f;
+                }
                 float hp = mix - _dc + 0.995f * _dcOut; _dc = mix; _dcOut = hp;
                 float o = SoftClip(hp * 1.2f) * _vol;
                 for (int c = 0; c < channels; c++) data[f * channels + c] = o;

@@ -69,6 +69,10 @@ namespace Masar.Cameras
             _cineValid = false;
         }
 
+        /// <summary>Jump to the target at once on the next frame (after a teleport), instead of easing there.</summary>
+        public void Snap() { _snap = true; _blend = 1f; _cineValid = false; }
+        private bool _snap;
+
         public void SetMode(CameraMode m)
         {
             if (m == mode) return;
@@ -140,6 +144,7 @@ namespace Masar.Cameras
                 pos += rot * new Vector3((Mathf.PerlinNoise(tt, 0.3f) - 0.5f) * amp, (Mathf.PerlinNoise(0.7f, tt) - 0.5f) * amp, 0f);
             }
 
+            _snap = false;
             transform.SetPositionAndRotation(pos, rot);
             _fov = Mathf.Lerp(_fov, mode == CameraMode.Cinematic ? _cineFov : s.fieldOfView, 1f - Mathf.Exp(-8f * dt));
             Cam.fieldOfView = _fov;
@@ -169,7 +174,7 @@ namespace Masar.Cameras
                 && hit.collider.attachedRigidbody != target.Body)
                 desired = look + dir / dist * Mathf.Max(0.8f, hit.distance - 0.1f);
 
-            _pos = Vector3.Lerp(_pos, desired, SmoothK(s.smoothing, dt));
+            _pos = _snap ? desired : Vector3.Lerp(_pos, desired, SmoothK(s.smoothing, dt));
             pos = _pos;
             rot = Quaternion.LookRotation(look - pos + Vector3.up * 0.0f, Vector3.up) * Quaternion.Euler(s.pitch * 0.25f, 0f, 0f);
             _rot = rot;

@@ -528,7 +528,7 @@ namespace Masar.EditorTools.City
                     foreach (int dirSign in new[] { -1, 1 })
                     {
                         // dirSign -1: the arm that leaves the node backwards along the road (points before idx)
-                        float sZebra = sNode + dirSign * (j.Radius + 2.5f), sStop = sNode + dirSign * (j.Radius + 5.2f);
+                        float sZebra = sNode + dirSign * (j.Radius + 2.5f), sStop = sNode + dirSign * (j.Radius + CityGraph.StopLineSetback);
                         if (sZebra < 0f || sZebra > len || sStop < 0f || sStop > len) continue;
                         PointAt(road.P, sZebra, out var pz, out var dz);
                         Vector2 nz = new Vector2(dz.y, -dz.x);

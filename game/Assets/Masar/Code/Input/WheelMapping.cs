@@ -23,6 +23,9 @@ namespace Masar.Input
         public string handbrakeButton = "button1";
         public string nextCameraButton = "button4";
         public string pauseButton = "button10";
+        /// <summary>Turn indicators (M5-1): the D-pad on the wheel rim, UNVERIFIED on a directly connected G923 like the axes above.</summary>
+        public string indicatorLeftButton = "hat/left";
+        public string indicatorRightButton = "hat/right";
         public bool hasClutch = true;
     }
 }

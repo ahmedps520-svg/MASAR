@@ -54,6 +54,38 @@ namespace Masar.Game
                 menu.ToggleDevices();
                 menu.ToggleAbout(); yield return Shot("05_about");
                 menu.ToggleAbout();
+                // Driving school (M5-5): the hub, a theory question, a study answer with its source
+                menu.ToggleSchool(); yield return Shot("11_school");
+                var school = FindFirstObjectByType<SchoolPanel>();
+                if (school != null)
+                {
+                    school.OpenTheory(true); yield return Shot("12_theory_test");
+                    var tp = FindFirstObjectByType<TheoryPanel>();
+                    if (tp != null)
+                    {
+                        tp.StartStudy(Masar.Game.School.TheoryTopic.Priority);
+                        tp.Choose(1); tp.OnNext(); yield return Shot("13_theory_study_answer");
+                        Destroy(tp.gameObject);
+                    }
+                }
+                menu.ToggleSchool();
+            }
+
+            // The training yard: a practice briefing, then the exercise with the touch controls and the top view
+            if (Application.CanStreamedLevelBeLoaded(Masar.Game.School.YardLayout.SceneName))
+            {
+                Masar.Game.School.SchoolSession.Pending = new Masar.Game.School.SchoolRequest { Mode = Masar.Game.School.SchoolMode.YardPractice, Exercise = Masar.Game.School.YardExercise.Bay };
+                SceneManager.LoadScene(Masar.Game.School.YardLayout.SceneName);
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Shot("14_yard_briefing");
+                var yard = FindFirstObjectByType<Masar.Game.School.YardExam>();
+                var ys = FindFirstObjectByType<DriveSession>();
+                if (yard != null && ys != null)
+                {
+                    yard.StartRun();
+                    ys.ForceTouchControls(true);
+                    yield return Shot("15_yard_bay_touch", 1.5f);
+                }
             }
 
             SceneManager.LoadScene("TestBlock");
@@ -82,6 +114,20 @@ namespace Masar.Game
                     float t0 = Time.realtimeSinceStartup;
                     while (!Masar.World.CityLodManager.Settled && Time.realtimeSinceStartup - t0 < 120f) yield return null;
                     yield return Shot("10_city_start", 1.2f);
+                }
+                // The road test: briefing, then the examiner's panel and directions
+                SceneManager.LoadScene("MainMenu");
+                yield return null; yield return null;
+                menu = FindFirstObjectByType<MainMenu>();
+                if (menu != null)
+                {
+                    menu.LaunchSchool(new Masar.Game.School.SchoolRequest { Mode = Masar.Game.School.SchoolMode.RoadTest, Seed = 7 });
+                    while (SceneManager.GetActiveScene().name != "Tahlia") yield return null;
+                    float t1 = Time.realtimeSinceStartup;
+                    while (!Masar.World.CityLodManager.Settled && Time.realtimeSinceStartup - t1 < 120f) yield return null;
+                    yield return Shot("16_road_briefing", 1.5f);
+                    var road = FindFirstObjectByType<Masar.Game.School.RoadExam>();
+                    if (road != null) { road.StartRun(); yield return Shot("17_road_test", 3f); }
                 }
             }
             Application.Quit(0);

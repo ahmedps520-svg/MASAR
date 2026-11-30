@@ -11,6 +11,13 @@ namespace Masar.World.Traffic
     /// </summary>
     public sealed class CityGraph : ScriptableObject
     {
+        /// <summary>
+        /// How far before the end of a signalized approach lane its stop line is painted (m). The lanes end
+        /// at the junction's radius; OsmCityBuilder paints the zebra 2.5 m and the stop line this far beyond
+        /// it. Cars wait behind the painted line; the red-light offence counts at the lane end (the junction).
+        /// </summary>
+        public const float StopLineSetback = 5.2f;
+
         [Serializable]
         public struct Lane
         {

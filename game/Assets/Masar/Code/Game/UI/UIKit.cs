@@ -173,6 +173,7 @@ namespace Masar.Game.UI
             if (le == null) le = c.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = preferredHeight;
             le.minHeight = preferredHeight;
+            le.flexibleHeight = 0f;   // a fixed height: a row of buttons would otherwise take all the spare height of its column
             if (preferredWidth > 0f) { le.preferredWidth = preferredWidth; le.minWidth = preferredWidth; }
             return le;
         }

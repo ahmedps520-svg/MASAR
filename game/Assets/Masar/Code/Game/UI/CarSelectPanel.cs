@@ -1,4 +1,5 @@
 ﻿using System;
+using Masar.Game.School;
 using Masar.Vehicles;
 using UnityEngine;
 using UnityEngine.UI;
@@ -63,10 +64,17 @@ namespace Masar.Game.UI
                 if (e == null || !e.IsAvailable) continue;
                 var entry = e;
                 bool selected = entry.id == current;
+                bool locked = !CarAccess.IsUnlocked(entry);
                 var card = UIKit.Panel(content, "Card_" + entry.id, selected ? UIKit.AccentDim : UIKit.ButtonColor);
                 var btn = card.gameObject.AddComponent<Button>();
+                Text lockNote = null;
                 btn.onClick.AddListener(() =>
                 {
+                    if (locked)
+                    {
+                        if (lockNote != null) lockNote.text = "Pass the driving school (theory, yard and road tests) to drive this car.";
+                        return;
+                    }
                     SettingsStore.Current.selectedCar = entry.id;
                     SettingsStore.Save();
                     onChosen?.Invoke(entry);
@@ -95,6 +103,19 @@ namespace Masar.Game.UI
                 var info = UIKit.Label(card.transform, detail, 21, UIKit.TextDim, TextAnchor.UpperLeft);
                 info.supportRichText = true;
                 UIKit.Anchor(info.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(18, 8), new Vector2(-18, 96));
+                if (locked)
+                {
+                    var shade = UIKit.Panel(card.transform, "LockShade", new Color(0f, 0f, 0f, 0.55f));
+                    UIKit.Anchor(shade.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                    shade.raycastTarget = false;
+                    var tag = UIKit.Panel(card.transform, "LicenceTag", UIKit.BrandRed);
+                    UIKit.Place(tag.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-18, -18), new Vector2(230, 44));
+                    tag.raycastTarget = false;
+                    var t = UIKit.Label(tag.transform, "LICENCE NEEDED", 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    UIKit.Anchor(t.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                    lockNote = UIKit.Label(card.transform, "Needs the MASAR driving licence", 22, UIKit.Warn, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    UIKit.Anchor(lockNote.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(24, -300), new Vector2(-24, -200));
+                }
                 if (selected)
                 {
                     var tag = UIKit.Panel(card.transform, "SelectedTag", UIKit.Accent);

@@ -84,10 +84,30 @@ Started at the owner's request ("just keep building on the game"), right after M
 
 Still later: a moving clock (time of day is a fixed setting), lit windows (needs a city rebuild with an emissive window material), roundabout yielding, sourced signal positions.
 
-## Month 5: Gameplay
+## Month 5: Driving school (planned 2026-11-30)
 
-- Driving school flow, theory exam (sourced content), practical exam maneuvers, scoring, licence unlock.
-- Vehicle selection, vehicle settings, free roam, extra areas.
+Started at the owner's request ("start month five. make sure it's very detailed and not slop"). It builds on the Month 4 rules and violation events. The original Month 5 list also had vehicle selection and free roam: both exist since Month 2.
+
+Sources (`docs/research/DRIVING_TEST.md`):
+- **The Traffic Law** (laws.boe.gov.sa) for every rule taught, asked and scored.
+- **The 2021 regulations for driving schools** (Umm Al-Qura) for what the licence test covers: a practical test of the skills needed to drive safely, and a theory test on the Traffic Law and its regulations, road rules, signs and signals, and general safety rules.
+
+The official test format is not published. A committee of the General Directorate of Traffic sets it: the number of questions, pass marks, manoeuvres and bay sizes. So MASAR's formats are its own, and the game and the docs say so.
+
+| # | Deliverable | Status | Acceptance criteria |
+|---|---|---|---|
+| M5-1 | **Turn indicators and hazard lights on the player's car.**<br>Controls: keyboard Z / X / H; gamepad D-pad left/right and B; wheel D-pad (bridge and direct); touch buttons.<br>On every car: amber lamps at the front and rear corners, a relay click, arrows on the HUD. The indicator cancels itself when the wheel comes back after a turn, as in a real car. | 🟡 PC ✅: self-cancel test; the autopilot signals every turn of the road-test route (0 unsignalled turns). Review shot of lit lamps and a try on the G923 D-pad to do | EditMode tests for the self-cancel. Review shot of the lamps lit on the test sedan and an imported car |
+| M5-2 | **Theory course and test.**<br>A question bank written for MASAR from the Traffic Law: no copied question banks, and every question names its article or table.<br>Study mode by topic, with the right answer, an explanation and the source after each question.<br>Theory test: 20 random questions, 16 to pass (MASAR's format). After the test, a review of every wrong answer with its source. | ✅ PC: 70 questions in 10 topics, each citing its article or table; 4 EditMode tests; UI shots of the hub, a test question and a study answer | EditMode tests: every question has 3–4 distinct options, exactly one correct answer, a source and a unique id; the test draws 20 distinct questions; scoring and the pass mark. UI shots of a question, the result and the review |
+| M5-3 | **Training yard** (a new generated map) **with five manoeuvres:** slalom, reversing in a straight line, reversing into a bay, parallel parking, hill start.<br>Practice: one exercise at a time, with live guidance (gaps, angle, distance to the kerb) and a top-down parking view.<br>Yard test: all five, scored by the examiner. Faults: touching a cone or pole, a wheel on a line, mounting the kerb, too many corrections, rolling back on the hill, stalling, not finishing inside the box. | ✅ PC: yard QA 12/12 (bay straight, crooked, outside, nose-in; parallel near and far; cone; reversing lane straight and on a line; hill starts with the foot brake and the parking brake, 0.00 m rollback in D; brake off in neutral: 0.46 m marked). Yard at 60 fps on High | QA run with the car placed in known positions: inside, crooked and outside a bay, a wheel on a line, a cone hit, each judged as expected. Hill start with the real physics: rollback measured on the 10 % ramp. Yard at 60 fps on PC |
+| M5-4 | **Road test in Tahlia.**<br>An examiner gives turn-by-turn instructions on a generated route of 1.5 km or more, with at least 7 junctions where there is a choice. A wrong turn makes the examiner reroute; it is not a fault.<br>Serious faults (the test is failed): the Month 4 violations (speeding, red light, wrong way, headlights, any collision), and not waiting for a pedestrian on a crossing.<br>Minor faults (more than 10 fails): no signal before a turn or lane change, a turn from the wrong lane, not keeping within the lane, stopping over the stop line, following too closely, stalling.<br>Practice mode shows the route on the road and explains each fault as it happens. | ✅ PC: the autopilot drove the test route (9 junctions) with 0 faults and passed; speeding through red lights: 4–5 serious faults, not passed. It also found two older traffic bugs, fixed: cars waited past the painted stop line, and AI cars that must give way did not see the player | PC QA run: the lane autopilot drives a test route and uses the indicators. The route is completed with 0 serious faults, and every fault is logged with time and place. A second run with the autopilot speeding and ignoring red lights: those faults are scored serious and the test fails |
+| M5-5 | **Driving-school hub, progress and licence.**<br>DRIVING SCHOOL in the main menu: theory → yard → road, each with its status, best result and attempts. The history is saved (Files > MASAR > school).<br>A licence card once all three are passed (a MASAR training licence, not a real one).<br>The licence unlocks the two supercars in the garage; a Settings switch unlocks every car for testing. | 🟡 PC: hub, theory, yard and road screens captured at iPad aspect; garage lock and Settings switch built. Licence card and a full pass of all three by hand not yet shot | UI shots of every screen; progress survives a restart; the car lock follows the licence and the switch |
+| M5-6 | **TestFlight build and docs** | ⬜ | Shipped, docs updated |
+
+Not in Month 5, and why:
+- **Arabic UI.** It needs a font with Arabic, which is a download, so it waits for the owner's OK. The theory questions keep the law's Arabic wording in the data, ready for it.
+- **Traffic-sign questions.** They need the official sign drawings. Saudi signs also carry Arabic text, which the UI font cannot draw.
+- **Extra areas.** Another OpenStreetMap download needs the owner's OK.
+- **Vehicle settings (assists, tuning).** Moved to Month 6.
 
 ## Month 6: Polish and TestFlight
 

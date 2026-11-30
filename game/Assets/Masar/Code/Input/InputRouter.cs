@@ -74,6 +74,9 @@ namespace Masar.Input
                 actions.ResetVehicle |= kb.backspaceKey.wasPressedThisFrame;
                 actions.Pause |= kb.escapeKey.wasPressedThisFrame;
                 actions.TogglePerfOverlay |= kb.f3Key.wasPressedThisFrame;
+                actions.IndicatorLeft |= kb.zKey.wasPressedThisFrame;
+                actions.IndicatorRight |= kb.xKey.wasPressedThisFrame;
+                actions.Hazards |= kb.hKey.wasPressedThisFrame;
 
                 move.x += Axis(kb.rightArrowKey.isPressed, kb.leftArrowKey.isPressed);
                 move.z += Axis(kb.upArrowKey.isPressed, kb.downArrowKey.isPressed);
@@ -98,6 +101,9 @@ namespace Masar.Input
                 actions.Pause |= pad.startButton.wasPressedThisFrame;
                 actions.TogglePerfOverlay |= pad.dpad.up.wasPressedThisFrame;
                 actions.ToggleTransmissionMode |= pad.dpad.down.wasPressedThisFrame;
+                actions.IndicatorLeft |= pad.dpad.left.wasPressedThisFrame;
+                actions.IndicatorRight |= pad.dpad.right.wasPressedThisFrame;
+                actions.Hazards |= pad.buttonEast.wasPressedThisFrame;
                 look += pad.rightStick.ReadValue() * (180f * Time.unscaledDeltaTime);
                 if (FreeCameraCapture)
                 {
@@ -113,6 +119,8 @@ namespace Masar.Input
                 actions.ShiftDown |= Pressed(ActiveWheel, wheelMapping.shiftDownButton);
                 actions.NextCamera |= Pressed(ActiveWheel, wheelMapping.nextCameraButton);
                 actions.Pause |= Pressed(ActiveWheel, wheelMapping.pauseButton);
+                actions.IndicatorLeft |= Pressed(ActiveWheel, wheelMapping.indicatorLeftButton);
+                actions.IndicatorRight |= Pressed(ActiveWheel, wheelMapping.indicatorRightButton);
             }
 
             // ---------------- bridged wheel buttons (Windows.Gaming.Input layout, forwarded by the bridge)
@@ -126,6 +134,8 @@ namespace Masar.Input
                 actions.Pause |= (down & NetworkWheel.Button(4)) != 0;
                 actions.TogglePerfOverlay |= (down & NetworkWheel.BtnDPadUp) != 0;
                 actions.ToggleTransmissionMode |= (down & NetworkWheel.BtnDPadDown) != 0;
+                actions.IndicatorLeft |= (down & NetworkWheel.BtnDPadLeft) != 0;
+                actions.IndicatorRight |= (down & NetworkWheel.BtnDPadRight) != 0;
                 _bridgePrevButtons = b;
             }
             else _bridgePrevButtons = 0;
@@ -141,6 +151,9 @@ namespace Masar.Input
             if (TouchInputState.RequestSelectReverse) { actions.SelectReverse = true; TouchInputState.RequestSelectReverse = false; }
             if (TouchInputState.RequestSelectNeutral) { actions.SelectNeutral = true; TouchInputState.RequestSelectNeutral = false; }
             if (TouchInputState.RequestSelectDrive) { actions.SelectDrive = true; TouchInputState.RequestSelectDrive = false; }
+            if (TouchInputState.RequestIndicatorLeft) { actions.IndicatorLeft = true; TouchInputState.RequestIndicatorLeft = false; }
+            if (TouchInputState.RequestIndicatorRight) { actions.IndicatorRight = true; TouchInputState.RequestIndicatorRight = false; }
+            if (TouchInputState.RequestHazards) { actions.Hazards = true; TouchInputState.RequestHazards = false; }
             look += TouchInputState.LookDelta;
             TouchInputState.LookDelta = Vector2.zero;
 

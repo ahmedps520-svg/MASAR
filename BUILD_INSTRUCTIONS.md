@@ -84,10 +84,14 @@ Adding another car means adding one `Spec` entry in `ImportedCarBuilder.cs`: nam
 | City buildings or colliders on lanes, colliders at a point | `-executeMethod Masar.EditorTools.City.CityColliderCheck.Run [at=x,z]` |
 | Review screenshots of chosen city spots | `MasarScreenshots.CaptureAll -masarScene Tahlia -masarLook "name@x,y,z@x,y,z;..."` (camera position @ look-at point, map metres) |
 | Traffic rules: commit each violation once (speeding, red light, no headlights, wrong way, building, AI car, pedestrian) and check it is reported once | `build\windows\MASAR.exe -masarSmokeTest -masarViaMenu -masarViolationTest -masarMap Tahlia -masarTraffic 1`. Writes `masar_violation_test.txt` (PASS/FAIL per violation and the event list) |
+| Build the driving-school training yard (adds `DrivingSchool` to the build) | `-executeMethod Masar.EditorTools.SchoolYardBuilder.Build` (also part of `MasarProjectSetup.ConfigureAndBuildScenes`) |
+| Driving school, yard: drive the car into known positions (bay straight, crooked, outside, nose-in; parallel near and far from the kerb; into a cone; reversing lane straight and on a line) and a real hill start, and check the examiner's verdicts | `build\windows\MASAR.exe -masarSmokeTest -masarSchoolTest yard -masarMap DrivingSchool`. Writes `masar_school_test_yard.txt` (PASS/FAIL per case, the rollback measured) |
+| Driving school, road: the lane autopilot drives a test route with indicators (`road`: expect it completed with no serious fault), or speeding through red lights (`roadbad`: expect serious faults, not passed) | `build\windows\MASAR.exe -masarSmokeTest -masarViaMenu -masarSchoolTest road -masarMap Tahlia`. Writes `masar_school_test_road.txt` (the route, every fault with time and place, PASS/FAIL) |
+| Start straight into a driving-school drive (manual QA) | `-masarSchool yardtest` (in the yard) · `-masarSchool yard:N` (practice exercise N = 0–4) · `-masarSchool roadtest` / `road` (in the city) `[-masarRouteSeed N]` |
 | Rebuild only the AI traffic vehicles and point the city at them (no full map rebuild) | `-executeMethod Masar.EditorTools.City.TrafficKit.RefreshCityTraffic`; review picture of the kinds: `-executeMethod Masar.EditorTools.City.AiVehicleKit.RenderLineup` → `build/review/ai_vehicles.png` |
 | Engine sound pitch against the logged rpm | `py -3 -I tools/audio_pitch_check.py <recording.wav> <player.log> <cylinders>` |
 | All graphics tiers, measured | `powershell -ExecutionPolicy Bypass -File tools\perf-tiers.ps1`, written to `build/perf/tiers.csv` |
-| UI layout capture at iPad aspect (menu, settings, devices, touch HUD, pause) | `build\windows\MASAR.exe -masarUiCapture -screen-width 1934 -screen-height 1333 -screen-fullscreen 0`, written to `ui_*.png` in the same LocalLow folder |
+| UI layout capture at iPad aspect (menu, settings, devices, touch HUD, pause, driving school hub, theory test, yard briefing and practice, road test) | `build\windows\MASAR.exe -masarUiCapture -screen-width 1934 -screen-height 1333 -screen-fullscreen 0`, written to `ui_*.png` in the same LocalLow folder |
 
 ## 3. The iPad input probe (native, no Unity)
 
