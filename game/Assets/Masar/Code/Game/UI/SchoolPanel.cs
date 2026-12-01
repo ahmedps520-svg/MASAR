@@ -32,11 +32,11 @@ namespace Masar.Game.UI
         void Build(Transform box)
         {
             var d = SchoolProgress.Data;
-            var kicker = UIKit.Label(box, "MASAR DRIVING SCHOOL", 24, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold);
+            var kicker = UIKit.Label(box, Loc.T("MASAR DRIVING SCHOOL"), 24, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold);
             UIKit.Anchor(kicker.rectTransform, new Vector2(0, 1), new Vector2(0.7f, 1), new Vector2(48, -62), new Vector2(0, -28));
-            var title = UIKit.Label(box, SchoolProgress.HasLicence ? "You hold a MASAR licence" : "Theory, yard and road: pass all three", 42, UIKit.Text, TextAnchor.UpperLeft, FontStyle.Bold);
+            var title = UIKit.Label(box, SchoolProgress.HasLicence ? Loc.T("You hold a MASAR licence") : Loc.T("Theory, yard and road: pass all three"), 42, UIKit.Text, TextAnchor.UpperLeft, FontStyle.Bold);
             UIKit.Anchor(title.rectTransform, new Vector2(0, 1), new Vector2(0.8f, 1), new Vector2(48, -126), new Vector2(0, -64));
-            var close = UIKit.Button(box, "Close", () => _onClose?.Invoke(), 28);
+            var close = UIKit.Button(box, Loc.T("Close"), () => _onClose?.Invoke(), 28);
             UIKit.Place((RectTransform)close.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -30), new Vector2(200, 66));
 
             // Left: the three stages
@@ -44,21 +44,21 @@ namespace Masar.Game.UI
             UIKit.Anchor(left, new Vector2(0f, 0f), new Vector2(0.62f, 1f), new Vector2(48, 90), new Vector2(-16, -150));
             UIKit.VStack(left, 16, new RectOffset(0, 0, 0, 0));   // the column sets each child to its Size()
             GameObject first = null;
-            first = Stage(left, SchoolStage.Theory, "1", "Theory",
-                $"{TheoryBank.TestLength} questions on the Traffic Law, {TheoryBank.PassMark} to pass. Study by topic first.",
-                d.theoryBest >= 0 ? $"Best {d.theoryBest} of {TheoryBank.TestLength}" : "",
+            first = Stage(left, SchoolStage.Theory, "1", Loc.T("Theory"),
+                Loc.F("{0} questions on the Traffic Law, {1} to pass. Study by topic first.", TheoryBank.TestLength, TheoryBank.PassMark),
+                d.theoryBest >= 0 ? Loc.F("Best {0} of {1}", d.theoryBest, TheoryBank.TestLength) : "",
                 d.theoryAttempts,
-                ("Study by topic", () => OpenTheory(false)), ("Take the theory test", () => OpenTheory(true)));
-            Stage(left, SchoolStage.Yard, "2", "Yard",
-                "Slalom, straight reversing, bay parking, parallel parking and a hill start, in the school yard.",
-                d.yardBestMinor >= 0 ? $"Passed with {d.yardBestMinor} minor faults" : "",
+                (Loc.T("Study by topic"), () => OpenTheory(false)), (Loc.T("Take the theory test"), () => OpenTheory(true)));
+            Stage(left, SchoolStage.Yard, "2", Loc.T("Yard"),
+                Loc.T("Slalom, straight reversing, bay parking, parallel parking and a hill start, in the school yard."),
+                d.yardBestMinor >= 0 ? Loc.F("Passed with {0} minor faults", d.yardBestMinor) : "",
                 d.yardAttempts,
-                ("Practise an exercise", OpenExercises), ("Take the yard test", () => Launch(new SchoolRequest { Mode = SchoolMode.YardTest })));
-            Stage(left, SchoolStage.Road, "3", "Road",
-                $"A route of 1.5 km or more through Tahlia and Al Rawdah with an examiner, at least {RoadExam.Junctions} junctions, in traffic.",
-                d.roadBestMinor >= 0 ? $"Passed with {d.roadBestMinor} minor faults" : "",
+                (Loc.T("Practise an exercise"), OpenExercises), (Loc.T("Take the yard test"), () => Launch(new SchoolRequest { Mode = SchoolMode.YardTest })));
+            Stage(left, SchoolStage.Road, "3", Loc.T("Road"),
+                Loc.F("A route of 1.5 km or more through Tahlia and Al Rawdah with an examiner, at least {0} junctions, in traffic.", RoadExam.Junctions),
+                d.roadBestMinor >= 0 ? Loc.F("Passed with {0} minor faults", d.roadBestMinor) : "",
                 d.roadAttempts,
-                ("Practice route", () => Launch(new SchoolRequest { Mode = SchoolMode.RoadPractice })), ("Take the road test", () => Launch(new SchoolRequest { Mode = SchoolMode.RoadTest })));
+                (Loc.T("Practice route"), () => Launch(new SchoolRequest { Mode = SchoolMode.RoadPractice })), (Loc.T("Take the road test"), () => Launch(new SchoolRequest { Mode = SchoolMode.RoadTest })));
 
             // Right: licence card or progress, then history
             var right = UIKit.Rect(box, "Side");
@@ -68,23 +68,22 @@ namespace Masar.Game.UI
             else
             {
                 int done = (d.theoryPassed ? 1 : 0) + (d.yardPassed ? 1 : 0) + (d.roadPassed ? 1 : 0);
-                UIKit.Size(UIKit.Label(right, "YOUR LICENCE", 22, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold), 30);
-                UIKit.Size(UIKit.Label(right, $"{done} of 3 tests passed. The licence also opens the two supercars in the garage.", 25, UIKit.Text, TextAnchor.UpperLeft), 80);
+                UIKit.Size(UIKit.Label(right, Loc.T("YOUR LICENCE"), 22, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold), 30);
+                UIKit.Size(UIKit.Label(right, Loc.F("{0} of 3 tests passed. The licence also opens the two supercars in the garage.", done), 25, UIKit.Text, TextAnchor.UpperLeft), 80);
             }
-            UIKit.Size(UIKit.Label(right, "RECENT ATTEMPTS", 22, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold), 40);
+            UIKit.Size(UIKit.Label(right, Loc.T("RECENT ATTEMPTS"), 22, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold), 40);
             string hist = "";
             for (int i = d.history.Count - 1, n = 0; i >= 0 && n < 8; i--, n++)
             {
                 var a = d.history[i];
-                hist += $"<color=#A8AFB8>{a.date}</color>  {a.stage}: {(a.passed ? "<color=#5BE38A>passed</color>" : "<color=#FF6B6B>not passed</color>")} · {a.summary}\n";
+                hist += $"<color=#A8AFB8>{a.date}</color>  {SchoolProgress.StageName(a.stage)}: {(a.passed ? "<color=#5BE38A>" + Loc.T("passed") + "</color>" : "<color=#FF6B6B>" + Loc.T("not passed") + "</color>")} · {SchoolProgress.Describe(a)}\n";
             }
-            var h = UIKit.Label(right, hist.Length > 0 ? hist.TrimEnd() : "No tests taken yet.", 21, UIKit.Text, TextAnchor.UpperLeft);
+            var h = UIKit.Label(right, hist.Length > 0 ? hist.TrimEnd() : Loc.T("No tests taken yet."), 21, UIKit.Text, TextAnchor.UpperLeft);
             h.supportRichText = true;
             UIKit.Size(h, 300);
 
             var note = UIKit.Label(box,
-                "The rules come from the Saudi Traffic Law; the test formats, pass marks and yard sizes are MASAR's own, as the official ones are not published. " +
-                "A MASAR licence is not a driving licence. Reports: Files > MASAR > school.",
+                Loc.T("The rules come from the Saudi Traffic Law; the test formats, pass marks and yard sizes are MASAR's own, as the official ones are not published. A MASAR licence is not a driving licence. Reports: Files > MASAR > school."),
                 18, UIKit.TextDim, TextAnchor.LowerLeft);
             UIKit.Anchor(note.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(48, 20), new Vector2(-48, 80));
             if (first != null && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(first);
@@ -103,10 +102,10 @@ namespace Masar.Game.UI
             UIKit.Anchor(n.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(18f, 0f), new Vector2(98f, -14f));
             var t = UIKit.Label(card.transform, name, 38, UIKit.Text, TextAnchor.UpperLeft, FontStyle.Bold);
             UIKit.Anchor(t.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(110f, -72f), new Vector2(-24f, -18f));
-            string chip = passed ? "PASSED" : open ? "OPEN" : stage == SchoolStage.Yard ? "PASS THE THEORY TEST FIRST" : "PASS THE YARD TEST FIRST";
+            string chip = passed ? Loc.T("PASSED") : open ? Loc.T("OPEN") : stage == SchoolStage.Yard ? Loc.T("PASS THE THEORY TEST FIRST") : Loc.T("PASS THE YARD TEST FIRST");
             var c = UIKit.Label(card.transform, chip, 20, passed ? new Color(0.35f, 0.85f, 0.5f) : open ? UIKit.Brand : UIKit.TextDim, TextAnchor.UpperRight, FontStyle.Bold);
             UIKit.Anchor(c.rectTransform, new Vector2(0.4f, 1f), new Vector2(1f, 1f), new Vector2(0f, -60f), new Vector2(-24f, -26f));
-            var w = UIKit.Label(card.transform, what + (best.Length > 0 || attempts > 0 ? $"\n<color=#A8AFB8>{best}{(best.Length > 0 && attempts > 0 ? " · " : "")}{(attempts > 0 ? $"{attempts} attempt{(attempts == 1 ? "" : "s")}" : "")}</color>" : ""),
+            var w = UIKit.Label(card.transform, what + (best.Length > 0 || attempts > 0 ? $"\n<color=#A8AFB8>{best}{(best.Length > 0 && attempts > 0 ? " · " : "")}{(attempts > 0 ? (attempts == 1 ? Loc.F("{0} attempt", attempts) : Loc.F("{0} attempts", attempts)) : "")}</color>" : ""),
                 23, UIKit.TextDim, TextAnchor.UpperLeft);
             w.supportRichText = true;
             UIKit.Anchor(w.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(110f, 96f), new Vector2(-24f, -78f));
@@ -125,7 +124,7 @@ namespace Masar.Game.UI
             UIKit.Size(card, 360);
             var band = UIKit.Panel(card.transform, "Band", new Color(0.06f, 0.36f, 0.24f, 1f));
             UIKit.Anchor(band.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -70f), Vector2.zero);
-            var head = UIKit.Label(band.transform, "MASAR TRAINING LICENCE", 28, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var head = UIKit.Label(band.transform, Loc.T("MASAR TRAINING LICENCE"), 28, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.Anchor(head.rectTransform, Vector2.zero, Vector2.one, new Vector2(24f, 0f), new Vector2(-24f, 0f));
             if (_logo != null)
             {
@@ -135,10 +134,10 @@ namespace Masar.Game.UI
                 UIKit.Place(img.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -92f), new Vector2(120f, 120f));
             }
             var body = UIKit.Label(card.transform,
-                $"Class: private car\nIssued: {d.licenceDate}\n\nTheory: best {d.theoryBest} of {TheoryBank.TestLength}\nYard: {Math.Max(0, d.yardBestMinor)} minor faults\nRoad: {Math.Max(0, d.roadBestMinor)} minor faults",
+                Loc.F("Class: private car\nIssued: {0}\n\nTheory: best {1} of {2}\nYard: {3} minor faults\nRoad: {4} minor faults", d.licenceDate, d.theoryBest, TheoryBank.TestLength, Math.Max(0, d.yardBestMinor), Math.Max(0, d.roadBestMinor)),
                 24, UIKit.TextOnLight, TextAnchor.UpperLeft, FontStyle.Bold);
             UIKit.Anchor(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(24f, 50f), new Vector2(-150f, -88f));
-            var fine = UIKit.Label(card.transform, "Earned in the MASAR simulator. Not a driving licence: real licences are issued by the General Directorate of Traffic.", 17, new Color(0.25f, 0.25f, 0.25f), TextAnchor.LowerLeft);
+            var fine = UIKit.Label(card.transform, Loc.T("Earned in the MASAR simulator. Not a driving licence: real licences are issued by the General Directorate of Traffic."), 17, new Color(0.25f, 0.25f, 0.25f), TextAnchor.LowerLeft);
             UIKit.Anchor(fine.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(24f, 10f), new Vector2(-24f, 52f));
         }
 
@@ -161,8 +160,8 @@ namespace Masar.Game.UI
             var col = UIKit.Rect(box.transform, "Column");
             UIKit.Anchor(col, Vector2.zero, Vector2.one, new Vector2(40, 30), new Vector2(-40, -30));
             UIKit.VStack(col, 14, new RectOffset(0, 0, 0, 0));
-            UIKit.Size(UIKit.Label(col, "Practise an exercise", 38, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold), 60);
-            UIKit.Size(UIKit.Label(col, "In practice, the gaps and angles are shown as you drive, and you can restart from the pause menu. Use your own car.", 22, UIKit.TextDim, TextAnchor.UpperLeft), 64);
+            UIKit.Size(UIKit.Label(col, Loc.T("Practise an exercise"), 38, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold), 60);
+            UIKit.Size(UIKit.Label(col, Loc.T("In practice, the gaps and angles are shown as you drive, and you can restart from the pause menu. Use your own car."), 22, UIKit.TextDim, TextAnchor.UpperLeft), 64);
             GameObject first = null;
             for (int i = 0; i < YardLayout.ExerciseCount; i++)
             {
@@ -171,7 +170,7 @@ namespace Masar.Game.UI
                 UIKit.Size(b, 80);
                 if (first == null) first = b.gameObject;
             }
-            UIKit.Size(UIKit.Button(col, "Back", () => { Destroy(_sub); _sub = null; }, 28), 72);
+            UIKit.Size(UIKit.Button(col, Loc.T("Back"), () => { Destroy(_sub); _sub = null; }, 28), 72);
             if (first != null && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(first);
         }
 

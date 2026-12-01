@@ -89,11 +89,11 @@ namespace Masar.Game.School
         public static Parking JudgeParking(Rect box, Vector2[] corners, float angleDeg, out string why)
         {
             float over = MaxOutside(box, corners);
-            if (over > UntidyOver) { why = $"{over:F2} m outside the box"; return Parking.Failed; }
-            if (angleDeg > FailAngle) { why = $"{angleDeg:F0}° crooked"; return Parking.Failed; }
-            if (over > LineTolerance) { why = $"{over:F2} m over the line"; return Parking.Untidy; }
-            if (angleDeg > TidyAngle) { why = $"{angleDeg:F0}° crooked"; return Parking.Untidy; }
-            why = $"inside, {angleDeg:F0}° off straight";
+            if (over > UntidyOver) { why = Loc.F("{0:F2} m outside the box", over); return Parking.Failed; }
+            if (angleDeg > FailAngle) { why = Loc.F("{0:F0}° crooked", angleDeg); return Parking.Failed; }
+            if (over > LineTolerance) { why = Loc.F("{0:F2} m over the line", over); return Parking.Untidy; }
+            if (angleDeg > TidyAngle) { why = Loc.F("{0:F0}° crooked", angleDeg); return Parking.Untidy; }
+            why = Loc.F("inside, {0:F0}° off straight", angleDeg);
             return Parking.Good;
         }
 

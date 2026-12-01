@@ -29,7 +29,7 @@ namespace Masar.Game
         {
             yield return new WaitForSecondsRealtime(settle);
             yield return new WaitForEndOfFrame();
-            string path = Path.Combine(_dir, $"ui_{name}.png");
+            string path = Path.Combine(_dir, $"ui_{name}{(Loc.Arabic ? "_ar" : "")}.png");
             ScreenCapture.CaptureScreenshot(path);
             Debug.Log($"[MASAR ui] {path}");
             yield return new WaitForSecondsRealtime(0.4f);
@@ -130,6 +130,8 @@ namespace Masar.Game
                     if (road != null) { road.StartRun(); yield return Shot("17_road_test", 3f); }
                 }
             }
+            // Texts still shown in English in the Arabic UI (Loc.T found no entry): the list should be empty
+            if (Loc.Arabic) File.WriteAllLines(Path.Combine(_dir, "ui_missing_ar.txt"), Loc.Missing);
             Application.Quit(0);
         }
     }

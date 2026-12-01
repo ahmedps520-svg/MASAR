@@ -42,7 +42,7 @@ namespace Masar.Game.UI
 
             hud._speed = UIKit.Label(card.transform, "0", 92, UIKit.Text, TextAnchor.MiddleRight, FontStyle.Bold);
             UIKit.Anchor(hud._speed.rectTransform, new Vector2(0, 0.35f), new Vector2(0.72f, 1f), Vector2.zero, new Vector2(0, -6));
-            var unit = UIKit.Label(card.transform, "km/h", 24, UIKit.TextDim, TextAnchor.UpperLeft);
+            var unit = UIKit.Label(card.transform, Loc.T("km/h"), 24, UIKit.TextDim, TextAnchor.UpperLeft);
             UIKit.Anchor(unit.rectTransform, new Vector2(0.74f, 0.55f), new Vector2(1f, 0.8f), Vector2.zero, Vector2.zero);
             hud._gear = UIKit.Label(card.transform, "P", 64, UIKit.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Anchor(hud._gear.rectTransform, new Vector2(0.74f, 0.32f), new Vector2(1f, 0.62f), Vector2.zero, Vector2.zero);
@@ -102,6 +102,20 @@ namespace Masar.Game.UI
             else UIKit.Place(_card, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-28, 28), new Vector2(360, 190));
         }
 
+        /// <summary>The input device's name in the UI language (HUD, controllers screen).</summary>
+        internal static string InputName(Masar.Core.InputDeviceKind k)
+        {
+            switch (k)
+            {
+                case Masar.Core.InputDeviceKind.Keyboard: return Loc.T("Keyboard");
+                case Masar.Core.InputDeviceKind.Gamepad: return Loc.T("Gamepad");
+                case Masar.Core.InputDeviceKind.Wheel: return Loc.T("Wheel");
+                case Masar.Core.InputDeviceKind.Touch: return Loc.T("Touch");
+                case Masar.Core.InputDeviceKind.Bridge: return Loc.T("Wheel bridge");
+                default: return k.ToString();
+            }
+        }
+
         public void ShowCameraName(string name)
         {
             _camera.text = name;
@@ -148,9 +162,9 @@ namespace Masar.Game.UI
             _rpmFill.color = def != null && t.EngineRpm > def.engine.redlineRpm ? new Color(0.9f, 0.2f, 0.15f) : UIKit.Accent;
 
             var router = GameServices.Instance ? GameServices.Instance.Input : null;
-            string src = router != null ? router.ActiveKind.ToString() : "-";
-            _info.text = $"{(t.TransmissionMode == TransmissionKind.Automatic ? "AUTO" : "MANUAL")}  {t.EngineRpm:F0} rpm" +
-                         $"{(t.AbsActive ? "  ABS" : "")}{(t.EngineRunning ? "" : "  STALLED (I)")}  ·  {src}";
+            string src = router != null ? InputName(router.ActiveKind) : "-";
+            _info.text = (t.TransmissionMode == TransmissionKind.Automatic ? Loc.T("AUTO") : Loc.T("MANUAL")) + "  " + Loc.F("{0} rpm", t.EngineRpm.ToString("F0")) +
+                         (t.AbsActive ? "  ABS" : "") + (t.EngineRunning ? "" : "  " + Loc.T("STALLED (I)")) + "  ·  " + src;
 
             if (_camera.text.Length > 0 && Time.unscaledTime > _cameraMsgUntil) _camera.text = "";
         }

@@ -24,6 +24,12 @@ See TECHNICAL_ARCHITECTURE.md §13: a 16.6 ms frame (60 fps) with a 25 ms fallba
 
 PC: i5-14600K, RTX 4060 Ti, 32 GB, Windows 11, Direct3D 12. Windows player build, `-masarSmokeTest -masarUncapped`: a 12 s scripted drive down the avenue at 60% throttle (chase camera), with the first 2 s excluded. Measured with `tools/perf-tiers.ps1`.
 
+#### Arabic UI (2026-12-01)
+
+- **Text work per label** (EditMode test, shaping and display order in C#, before the engine measures the text): 5.4 µs for a HUD line that changes every frame, 40.6 µs for a 209-character paragraph that wraps. A label is reworked only when its text, size or width changes.
+- **Yard, High, 20 s smoke drive, Windows player:** English 60.0 fps, worst frame 17.8 ms; Arabic 60.0 fps, worst frame 17.1 ms, CPU main 2.51 ms. No measurable cost at the 60 fps cap.
+- **City benchmark after the change (English):** 59.6 fps, 1 % worst 18.3 ms, 7 frames over 50 ms, 0 collisions, 0 AI overlaps (as before).
+
 #### Current: after the realism pass, facade weathering and the MSAA fix (2026-11-20, 2420×1668)
 
 Scene: scanned Poly Haven asphalt with detail maps, tire-wear overlays, worn paint, geometric date palms (6 variants × 3 LODs), HDRI sky, facade weathering overlays. MSAA off on every tier (KNOWN_ISSUES T16). STP upscaling on High and Ultra only.

@@ -23,12 +23,27 @@ namespace Masar.Game.School
         /// <summary>Route length from the start to this step's stop line (m).</summary>
         public float At;
 
+        /// <summary>The examiner's direction for this step, in the UI language: "In 80 m, turn left at the lights".</summary>
         public string Instruction(float distance)
         {
-            string what = Turn == 1 ? "turn right" : Turn == 2 ? "turn left" : Turn == 3 ? "make a U-turn" : "go straight on";
-            string where = Signalized ? "at the lights" : "at the junction";
-            if (distance > 25f) return $"In {Mathf.Round(distance / 10f) * 10f:F0} m, {what} {where}";
-            return char.ToUpperInvariant(what[0]) + what.Substring(1) + " " + where;
+            if (distance > 25f)
+            {
+                int d = Mathf.RoundToInt(distance / 10f) * 10;
+                switch (Turn)
+                {
+                    case 1: return Signalized ? Loc.F("In {0} m, turn right at the lights", d) : Loc.F("In {0} m, turn right at the junction", d);
+                    case 2: return Signalized ? Loc.F("In {0} m, turn left at the lights", d) : Loc.F("In {0} m, turn left at the junction", d);
+                    case 3: return Signalized ? Loc.F("In {0} m, make a U-turn at the lights", d) : Loc.F("In {0} m, make a U-turn at the junction", d);
+                    default: return Signalized ? Loc.F("In {0} m, go straight on at the lights", d) : Loc.F("In {0} m, go straight on at the junction", d);
+                }
+            }
+            switch (Turn)
+            {
+                case 1: return Signalized ? Loc.T("Turn right at the lights") : Loc.T("Turn right at the junction");
+                case 2: return Signalized ? Loc.T("Turn left at the lights") : Loc.T("Turn left at the junction");
+                case 3: return Signalized ? Loc.T("Make a U-turn at the lights") : Loc.T("Make a U-turn at the junction");
+                default: return Signalized ? Loc.T("Go straight on at the lights") : Loc.T("Go straight on at the junction");
+            }
         }
 
         public string Arrow => Turn == 1 ? "→" : Turn == 2 ? "←" : Turn == 3 ? "↶" : "↑";

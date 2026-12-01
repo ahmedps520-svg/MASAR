@@ -45,12 +45,12 @@ namespace Masar.Game.Diagnostics
         private IEnumerator SendRoutine(string trigger)
         {
             Busy = true;
-            SetStatus("Collecting…");
+            SetStatus(Loc.T("Collecting…"));
             yield return null;
 
             string report;
             try { report = DiagnosticsReport.Build(trigger); }
-            catch (Exception e) { SetStatus("Could not build the report: " + e.Message); Busy = false; yield break; }
+            catch (Exception e) { SetStatus(Loc.F("Could not build the report: {0}", e.Message)); Busy = false; yield break; }
 
             // Always keep a local copy first, so nothing is lost if the network fails
             string localPath = null;
@@ -65,7 +65,7 @@ namespace Masar.Game.Diagnostics
 
             if (!DiagnosticsEndpoint.Configured)
             {
-                SetStatus("Saved on this device. Upload isn't configured yet.");
+                SetStatus(Loc.T("Saved on this device. Upload isn't configured yet."));
                 Busy = false;
                 yield break;
             }
@@ -77,7 +77,7 @@ namespace Masar.Game.Diagnostics
                 .Prop("trigger", trigger).Prop("payload", report)
                 .EndObject().ToString();
 
-            SetStatus($"Sending ({row.Length / 1024} KB)…");
+            SetStatus(Loc.F("Sending ({0} KB)…", row.Length / 1024));
             using (var req = new UnityWebRequest(DiagnosticsEndpoint.InsertUrl, "POST"))
             {
                 req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(row));
@@ -90,12 +90,12 @@ namespace Masar.Game.Diagnostics
                 yield return req.SendWebRequest();
 
                 if (req.result == UnityWebRequest.Result.Success)
-                    SetStatus("Sent. Thank you!");
+                    SetStatus(Loc.T("Sent. Thank you!"));
                 else
                 {
                     string body = req.downloadHandler != null ? req.downloadHandler.text : "";
                     if (body != null && body.Length > 160) body = body.Substring(0, 160);
-                    SetStatus($"Send failed ({req.responseCode} {req.error}). Saved on the device. {body}");
+                    SetStatus(Loc.F("Send failed ({0} {1}). Saved on the device. {2}", req.responseCode, req.error, body));
                 }
             }
             Busy = false;

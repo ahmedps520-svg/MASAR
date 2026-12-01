@@ -74,11 +74,11 @@ namespace Masar.Game.School
         {
             switch (e)
             {
-                case YardExercise.Slalom: return "Slalom";
-                case YardExercise.Reverse: return "Reversing in a straight line";
-                case YardExercise.Bay: return "Reversing into a bay";
-                case YardExercise.Parallel: return "Parallel parking";
-                default: return "Hill start";
+                case YardExercise.Slalom: return Loc.T("Slalom");
+                case YardExercise.Reverse: return Loc.T("Reversing in a straight line");
+                case YardExercise.Bay: return Loc.T("Reversing into a bay");
+                case YardExercise.Parallel: return Loc.T("Parallel parking");
+                default: return Loc.T("Hill start");
             }
         }
 
@@ -87,15 +87,15 @@ namespace Masar.Game.School
             switch (e)
             {
                 case YardExercise.Slalom:
-                    return "Weave through the cones: pass the first cone with it on your right, the next on your left, and so on. Drive over the finish line. Touching a cone is a fault; missing one fails the exercise.";
+                    return Loc.T("Weave through the cones: pass the first cone with it on your right, the next on your left, and so on. Drive over the finish line. Touching a cone is a fault; missing one fails the exercise.");
                 case YardExercise.Reverse:
-                    return "Reverse along the marked lane until the whole car is past the far line. Keep the wheels off the lines and away from the posts. Two corrections allowed.";
+                    return Loc.T("Reverse along the marked lane until the whole car is past the far line. Keep the wheels off the lines and away from the posts. Two corrections allowed.");
                 case YardExercise.Bay:
-                    return "Drive past the bay marked with posts, then reverse into it. Finish fully inside the lines, straight, facing out. Then select P or pull the parking brake.";
+                    return Loc.T("Drive past the bay marked with posts, then reverse into it. Finish fully inside the lines, straight, facing out. Then select P or pull the parking brake.");
                 case YardExercise.Parallel:
-                    return "Drive past the box by the kerb, then reverse into it. Finish inside the box, straight, within 35 cm of the kerb, without touching it. Then select P or pull the parking brake.";
+                    return Loc.T("Drive past the box by the kerb, then reverse into it. Finish inside the box, straight, within 35 cm of the kerb, without touching it. Then select P or pull the parking brake.");
                 default:
-                    return "Drive up the ramp and stop with the front of the car at the white line. Wait, then move off up the hill without rolling back. Drive over the top and down to the end.";
+                    return Loc.T("Drive up the ramp and stop with the front of the car at the white line. Wait, then move off up the hill without rolling back. Drive over the top and down to the end.");
             }
         }
 

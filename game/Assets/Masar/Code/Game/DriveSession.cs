@@ -270,7 +270,7 @@ namespace Masar.Game
             if (_bench != null && _bench.Running && _benchStatus != null)
             {
                 int left = Mathf.Max(0, Mathf.CeilToInt(_bench.Seconds - _bench.Elapsed));
-                _benchStatus.text = $"Benchmark drive · {left / 60}:{left % 60:00} left · {_bench.Autopilot.State} · pause to stop";
+                _benchStatus.text = Loc.F("Benchmark drive · {0}:{1:00} left · {2} · pause to stop", left / 60, left % 60, _bench.Autopilot.State);
             }
         }
 
@@ -356,23 +356,20 @@ namespace Masar.Game
             var col = UIKit.Rect(box.transform, "Column");
             UIKit.Anchor(col, Vector2.zero, Vector2.one, new Vector2(36, 30), new Vector2(-36, -30));
             UIKit.VStack(col, 10, new RectOffset(0, 0, 0, 0), false);
-            UIKit.Size(UIKit.Label(col, "Benchmark drive", 40, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold), 60);
+            UIKit.Size(UIKit.Label(col, Loc.T("Benchmark drive"), 40, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold), 60);
             var d = DriveBenchmark.Parse(_bench != null ? _bench.Report : null);
             string V(string k) => d.TryGetValue(k, out var v) ? v : "–";
             string body = d.Count == 0
-                ? (_bench != null ? _bench.Report : "No result")
-                : $"Average {V("avgFps")} fps · median frame {V("frameMsMedian")} ms\n" +
-                  $"1 % worst {V("frameMs99")} ms · 0.1 % worst {V("frameMs999")} ms · worst {V("frameMsWorst")} ms\n" +
-                  $"Frames over 50 ms: {V("framesOver50ms")} · over 33 ms: {V("framesOver33ms")}\n" +
-                  $"Memory peak {V("peakFootprintMB")} MB · thermal peak {V("peakThermal")}\n" +
-                  $"{V("distanceKm")} km at {V("avgSpeedKmh")} km/h average · collisions {V("collisions")}\n" +
-                  $"Graphics {V("quality")} · {V("resolution")} · completed: {V("completed")}";
+                ? (_bench != null ? _bench.Report : Loc.T("No result"))
+                : Loc.F("Average {0} fps · median frame {1} ms\n1 % worst {2} ms · 0.1 % worst {3} ms · worst {4} ms\nFrames over 50 ms: {5} · over 33 ms: {6}\nMemory peak {7} MB · thermal peak {8}\n{9} km at {10} km/h average · collisions {11}\nGraphics {12} · {13} · completed: {14}",
+                    V("avgFps"), V("frameMsMedian"), V("frameMs99"), V("frameMs999"), V("frameMsWorst"), V("framesOver50ms"), V("framesOver33ms"),
+                    V("peakFootprintMB"), V("peakThermal"), V("distanceKm"), V("avgSpeedKmh"), V("collisions"), V("quality"), V("resolution"), V("completed").StartsWith("yes") ? Loc.T("yes") : Loc.T("no"));
             UIKit.Size(UIKit.Label(col, body, 26, UIKit.Text, TextAnchor.UpperLeft), 330);
             string where = _bench != null && !string.IsNullOrEmpty(_bench.ReportPath)
-                ? "Saved: Files app > MASAR > benchmarks > " + System.IO.Path.GetFileName(_bench.ReportPath)
+                ? Loc.F("Saved: Files app > MASAR > benchmarks > {0}", System.IO.Path.GetFileName(_bench.ReportPath))
                 : "";
             UIKit.Size(UIKit.Label(col, where, 20, UIKit.TextDim, TextAnchor.UpperLeft), 60);
-            UIKit.Size(UIKit.Button(col, "OK", () => { Destroy(_benchResult); _benchResult = null; }, 30, UIKit.Accent), 80);
+            UIKit.Size(UIKit.Button(col, Loc.T("OK"), () => { Destroy(_benchResult); _benchResult = null; }, 30, UIKit.Accent), 80);
         }
 
         /// <summary>The drive's violations, newest last, with what the Traffic Law sets for each.</summary>
@@ -384,19 +381,19 @@ namespace Masar.Game
             var col = UIKit.Rect(box.transform, "Column");
             UIKit.Anchor(col, Vector2.zero, Vector2.one, new Vector2(36, 30), new Vector2(-36, -30));
             UIKit.VStack(col, 10, new RectOffset(0, 0, 0, 0), false);
-            UIKit.Size(UIKit.Label(col, "Traffic violations this drive", 40, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold), 60);
+            UIKit.Size(UIKit.Label(col, Loc.T("Traffic violations this drive"), 40, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold), 60);
             var ev = _violations.Events;
-            string body = ev.Count == 0 ? "None so far." : "";
+            string body = ev.Count == 0 ? Loc.T("None so far.") : "";
             for (int i = Mathf.Max(0, ev.Count - 9); i < ev.Count; i++)
             {
                 var e = ev[i];
                 int t = Mathf.FloorToInt(e.Time);
                 body += $"{t / 60}:{t % 60:00}  {e.Rule.Title}: {e.Detail}{(e.FineMax > 0 ? " · " + e.FineText : "")}\n";
             }
-            if (ev.Count > 9) body = $"(last 9 of {ev.Count})\n" + body;
+            if (ev.Count > 9) body = Loc.F("(last 9 of {0})", ev.Count) + "\n" + body;
             UIKit.Size(UIKit.Label(col, body.TrimEnd(), 24, UIKit.Text, TextAnchor.UpperLeft), 380);
-            UIKit.Size(UIKit.Label(col, "Fines as set by the Saudi Traffic Law (Article 68 and its tables). The drive log is saved to Files > MASAR > drives when you leave the map.", 20, UIKit.TextDim, TextAnchor.UpperLeft), 60);
-            UIKit.Size(UIKit.Button(col, "OK", () => { Destroy(_benchResult); _benchResult = null; }, 30, UIKit.Accent), 80);
+            UIKit.Size(UIKit.Label(col, Loc.T("Fines as set by the Saudi Traffic Law (Article 68 and its tables). The drive log is saved to Files > MASAR > drives when you leave the map."), 20, UIKit.TextDim, TextAnchor.UpperLeft), 60);
+            UIKit.Size(UIKit.Button(col, Loc.T("OK"), () => { Destroy(_benchResult); _benchResult = null; }, 30, UIKit.Accent), 80);
         }
 
         // ------------------------------------------------------------------ pause menu
@@ -420,43 +417,42 @@ namespace Masar.Game
             var bg = UIKit.Panel(_canvas.transform, "Pause", new Color(0, 0, 0, 0.62f));
             UIKit.Anchor(bg.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             bg.gameObject.AddComponent<UIKit.ModalToken>();
+            UIKit.FollowReadingDirection(bg.transform);
             _pause = bg.gameObject;
 
             var col = UIKit.Rect(bg.transform, "Column");
             UIKit.Anchor(col, new Vector2(0.36f, 0.16f), new Vector2(0.64f, 0.84f), Vector2.zero, Vector2.zero);
             UIKit.VStack(col, 16, new RectOffset(0, 0, 0, 0), false);
-            var title = UIKit.Label(col, "Paused", 54, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var title = UIKit.Label(col, Loc.T("Paused"), 54, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Size(title, 90);
-            UIKit.Size(UIKit.Button(col, "Resume", () => SetPaused(false), 30, UIKit.Accent), 84);
+            UIKit.Size(UIKit.Button(col, Loc.T("Resume"), () => SetPaused(false), 30, UIKit.Accent), 84);
             bool test = _school != null && _school.IsTest;
             var current = CarCatalog.Instance != null ? CarCatalog.Instance.FindOrDefault(SettingsStore.Current.selectedCar) : null;
             if (!test)   // tests are taken in the school car
-                UIKit.Size(UIKit.Button(col, "Change car" + (current != null ? $" ({current.displayName})" : ""), OpenCars, 28), 76);
-            UIKit.Size(UIKit.Button(col, $"Settings (camera: {CameraName(cameraRig.mode)})", OpenSettings, 28), 76);
-            UIKit.Size(UIKit.Button(col, "Input devices & wheel test", OpenDevices, 28), 76);
+                UIKit.Size(UIKit.Button(col, Loc.T("Change car") + (current != null ? $" ({current.displayName})" : ""), OpenCars, 28), 76);
+            UIKit.Size(UIKit.Button(col, Loc.F("Settings (camera: {0})", CameraName(cameraRig.mode)), OpenSettings, 28), 76);
+            UIKit.Size(UIKit.Button(col, Loc.T("Input devices & wheel test"), OpenDevices, 28), 76);
             DiagnosticsButton.Create(col, "pause-menu", 76f);
             if (_school == null && Masar.Game.LaneAutopilot.FindGraph() != null)
-                UIKit.Size(UIKit.Button(col, "Benchmark drive (3 min, drives itself)", StartBenchmark, 28), 76);
+                UIKit.Size(UIKit.Button(col, Loc.T("Benchmark drive (3 min, drives itself)"), StartBenchmark, 28), 76);
             if (_violations)
-                UIKit.Size(UIKit.Button(col, $"Traffic violations this drive: {_violations.Events.Count}", ShowViolations, 28), 76);
+                UIKit.Size(UIKit.Button(col, Loc.F("Traffic violations this drive: {0}", _violations.Events.Count), ShowViolations, 28), 76);
             if (_yard != null && !test)
-                UIKit.Size(UIKit.Button(col, "Restart this exercise", () => { SetPaused(false); _yard.RestartExercise(); }, 28), 76);
+                UIKit.Size(UIKit.Button(col, Loc.T("Restart this exercise"), () => { SetPaused(false); _yard.RestartExercise(); }, 28), 76);
             else if (!test)
-                UIKit.Size(UIKit.Button(col, "Reset vehicle to start", () =>
+                UIKit.Size(UIKit.Button(col, Loc.T("Reset vehicle to start"), () =>
                 {
                     if (spawnPoint) vehicle.Teleport(spawnPoint.position, spawnPoint.rotation); else vehicle.ResetUpright();
                     cameraRig.Snap();
                     SetPaused(false);
                 }, 28), 76);
             if (_school != null)
-                UIKit.Size(UIKit.Button(col, test ? "Leave the test (not recorded)" : "End practice", LeaveSchoolDrive, 28), 76);
+                UIKit.Size(UIKit.Button(col, test ? Loc.T("Leave the test (not recorded)") : Loc.T("End practice"), LeaveSchoolDrive, 28), 76);
             else
-                UIKit.Size(UIKit.Button(col, "Main menu", () => SceneManager.LoadScene(menuScene), 28), 76);
+                UIKit.Size(UIKit.Button(col, Loc.T("Main menu"), () => SceneManager.LoadScene(menuScene), 28), 76);
 
             var help = UIKit.Label(bg.transform,
-                "Keyboard: W/S throttle-brake · A/D steer · Space handbrake · E/Q gear lever (auto) or shift (manual) · M auto/manual · " +
-                "C/V camera · L lights · Z/X indicators · H hazards · Backspace reset · I ignition · F3 overlay · Esc pause · Free camera: WASD/arrows + PgUp/PgDn, hold right mouse to look\n" +
-                "Gamepad: RT/LT throttle-brake · left stick steer · A handbrake · RB/LB gear · Y camera · X lights · D-pad left/right indicators · B hazards · View reset · Menu pause · right stick look",
+                Loc.T("Keyboard: W/S throttle-brake · A/D steer · Space handbrake · E/Q gear lever (auto) or shift (manual) · M auto/manual · C/V camera · L lights · Z/X indicators · H hazards · Backspace reset · I ignition · F3 overlay · Esc pause · Free camera: WASD/arrows + PgUp/PgDn, hold right mouse to look\nGamepad: RT/LT throttle-brake · left stick steer · A handbrake · RB/LB gear · Y camera · X lights · D-pad left/right indicators · B hazards · View reset · Menu pause · right stick look"),
                 20, UIKit.TextDim, TextAnchor.LowerCenter);
             UIKit.Anchor(help.rectTransform, new Vector2(0.05f, 0.02f), new Vector2(0.95f, 0.14f), Vector2.zero, Vector2.zero);
         }
@@ -500,12 +496,12 @@ namespace Masar.Game
         {
             switch (m)
             {
-                case CameraMode.Cockpit: return "Cockpit";
-                case CameraMode.Hood: return "Hood";
-                case CameraMode.Chase: return "Chase";
-                case CameraMode.Cinematic: return "Cinematic";
-                case CameraMode.Free: return "Free camera";
-                case CameraMode.Passenger: return "Passenger seat";
+                case CameraMode.Cockpit: return Loc.T("Cockpit");
+                case CameraMode.Hood: return Loc.T("Hood");
+                case CameraMode.Chase: return Loc.T("Chase");
+                case CameraMode.Cinematic: return Loc.T("Cinematic");
+                case CameraMode.Free: return Loc.T("Free camera");
+                case CameraMode.Passenger: return Loc.T("Passenger seat");
                 default: return m.ToString();
             }
         }

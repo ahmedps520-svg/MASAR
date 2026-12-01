@@ -27,6 +27,7 @@ namespace Masar.Game
         public int weather = 0;                       // 0 clear, 1 haze, 2 dust, 3 rain
         public bool showViolations = true;            // speed-limit sign and violation notices (city maps)
         public bool unlockAllCars = false;            // testing: cars that need the driving-school licence are open anyway (M5-5)
+        public string language = "";                  // "en" or "ar"; empty: follow the device language (Loc)
         public CameraModeSettings[] cameras;
         public InputCalibration keyboard = new InputCalibration();
         public InputCalibration gamepad = new InputCalibration { steerDeadzone = 0.08f, steerExponent = 1.4f };

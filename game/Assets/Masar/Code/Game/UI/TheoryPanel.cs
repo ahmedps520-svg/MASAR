@@ -70,8 +70,8 @@ namespace Masar.Game.UI
             _mode = Mode.Topics;
             Clear();
             var col = Column(10f);
-            Header(col, "THEORY COURSE", "Study the rules by topic");
-            UIKit.Size(UIKit.Label(col, $"{TheoryBank.All.Length} questions written for MASAR from the Saudi Traffic Law. After each answer you see the rule and the article it comes from.", 24, UIKit.TextDim, TextAnchor.UpperLeft), 64);
+            Header(col, Loc.T("THEORY COURSE"), Loc.T("Study the rules by topic"));
+            UIKit.Size(UIKit.Label(col, Loc.F("{0} questions written for MASAR from the Saudi Traffic Law. After each answer you see the rule and the article it comes from.", TheoryBank.All.Length), 24, UIKit.TextDim, TextAnchor.UpperLeft), 64);
             var grid = UIKit.Rect(col, "Topics");
             UIKit.Size(grid, 640);
             var g = grid.gameObject.AddComponent<GridLayoutGroup>();
@@ -84,15 +84,15 @@ namespace Masar.Game.UI
             {
                 var topic = t;
                 int n = TheoryBank.OfTopic(t).Count;
-                var b = UIKit.Button(grid, $"{TheoryBank.TopicTitle(t)}\n<size=20>{n} questions</size>", () => StartStudy(topic), 28);
+                var b = UIKit.Button(grid, Loc.F("{0}\n<size=20>{1} questions</size>", TheoryBank.TopicTitle(t), n), () => StartStudy(topic), 28);
                 UIKit.ButtonLabel(b).supportRichText = true;
                 if (first == null) first = b.gameObject;
             }
             var row = UIKit.Rect(col, "Buttons");
             UIKit.Size(row, 80);
             UIKit.HStack(row, 16);
-            UIKit.Button(row, "Take the theory test", StartTest, 28, UIKit.Accent);
-            UIKit.Button(row, "Close", () => _onClose?.Invoke(), 28);
+            UIKit.Button(row, Loc.T("Take the theory test"), StartTest, 28, UIKit.Accent);
+            UIKit.Button(row, Loc.T("Close"), () => _onClose?.Invoke(), 28);
             Select(first);
         }
 
@@ -116,7 +116,7 @@ namespace Masar.Game.UI
         }
 
         TheoryQuestion CurrentQuestion => _mode == Mode.Study ? _study[_index] : _test.Items[_index].Question;
-        string Shown(int i) => _mode == Mode.Study ? _study[_index].Options[_studyOrder[i]] : _test.Items[_index].Shown(i);
+        string Shown(int i) => _mode == Mode.Study ? _study[_index].ShownOption(_studyOrder[i]) : _test.Items[_index].Shown(i);
         int CorrectShown => _mode == Mode.Study ? Array.IndexOf(_studyOrder, 0) : _test.Items[_index].CorrectShown;
         int[] _studyOrder;
 
@@ -133,8 +133,8 @@ namespace Masar.Game.UI
                 TheoryBank.Shuffle(_studyOrder, new System.Random(q.Id.GetHashCode() ^ _index));
             }
             var col = Column(12f);
-            Header(col, _mode == Mode.Study ? $"STUDY · {TheoryBank.TopicTitle(_topic).ToUpperInvariant()} · {_index + 1} OF {count}" : $"THEORY TEST · QUESTION {_index + 1} OF {count}",
-                   q.Text);
+            Header(col, _mode == Mode.Study ? Loc.F("STUDY · {0} · {1} OF {2}", TheoryBank.TopicTitle(_topic).ToUpperInvariant(), _index + 1, count) : Loc.F("THEORY TEST · QUESTION {0} OF {1}", _index + 1, count),
+                   q.ShownText);
             // progress bar
             var bar = UIKit.Panel(col, "Progress", new Color(1f, 1f, 1f, 0.08f));
             UIKit.Size(bar, 6);
@@ -144,23 +144,23 @@ namespace Masar.Game.UI
             for (int i = 0; i < q.Options.Length; i++)
             {
                 int idx = i;
-                var b = UIKit.Button(col, $"{i + 1}.  {Shown(i)}", () => Choose(idx), 27);
+                var b = UIKit.Button(col, "", () => Choose(idx), 27);
                 var lbl = UIKit.ButtonLabel(b);
                 lbl.alignment = TextAnchor.MiddleLeft;
                 lbl.fontStyle = FontStyle.Normal;
+                lbl.text = $"{i + 1}.  {Shown(i)}";   // after the alignment: the text sets its direction from it
                 UIKit.Size(b, 88);
                 _answers.Add(b);
             }
             if (_mode == Mode.Test && _test.Items[_index].Answered) Mark(_test.Items[_index].Chosen);
             _feedback = UIKit.Label(col, "", 23, UIKit.Text, TextAnchor.UpperLeft);
-            _feedback.supportRichText = true;
-            UIKit.Size(_feedback, 170);
+            _feedback.supportRichText = true;   // as tall as its text (explanation, source and the law's wording)
             var row = UIKit.Rect(col, "Buttons");
             UIKit.Size(row, 80);
             UIKit.HStack(row, 16);
-            if (_mode == Mode.Test && _index > 0) UIKit.Button(row, "Back", () => { _index--; ShowQuestion(); }, 28);
-            _next = UIKit.Button(row, _mode == Mode.Study ? "Check answer" : (_index == count - 1 ? "Finish the test" : "Next question"), OnNext, 28, UIKit.Accent);
-            UIKit.Button(row, _mode == Mode.Study ? "Topics" : "Leave the test", () => { if (_mode == Mode.Study) ShowTopics(); else _onClose?.Invoke(); }, 28);
+            if (_mode == Mode.Test && _index > 0) UIKit.Button(row, Loc.T("Back"), () => { _index--; ShowQuestion(); }, 28);
+            _next = UIKit.Button(row, _mode == Mode.Study ? Loc.T("Check answer") : (_index == count - 1 ? Loc.T("Finish the test") : Loc.T("Next question")), OnNext, 28, UIKit.Accent);
+            UIKit.Button(row, _mode == Mode.Study ? Loc.T("Topics") : Loc.T("Leave the test"), () => { if (_mode == Mode.Study) ShowTopics(); else _onClose?.Invoke(); }, 28);
             Select(_answers.Count > 0 ? _answers[0].gameObject : null);
         }
 
@@ -185,7 +185,7 @@ namespace Masar.Game.UI
             {
                 if (!_revealed)
                 {
-                    if (_chosen < 0) { _feedback.text = "<color=#FFC24D>Choose an answer first.</color>"; return; }
+                    if (_chosen < 0) { _feedback.text = "<color=#FFC24D>" + Loc.T("Choose an answer first.") + "</color>"; return; }
                     _revealed = true;
                     var q = CurrentQuestion;
                     int right = CorrectShown;
@@ -193,17 +193,18 @@ namespace Masar.Game.UI
                     if (ok) _studyRight++;
                     for (int i = 0; i < _answers.Count; i++)
                         UIKit.Paint(_answers[i], i == right ? new Color(0.10f, 0.45f, 0.22f, 1f) : i == _chosen ? new Color(0.55f, 0.10f, 0.10f, 1f) : UIKit.ButtonColor);
-                    _feedback.text = (ok ? "<color=#5BE38A><b>Right.</b></color> " : "<color=#FF6B6B><b>Not quite.</b></color> ") + q.Explanation + $"\n<color=#A8AFB8>{q.Source}</color>";
-                    UIKit.ButtonLabel(_next).text = _index == _study.Count - 1 ? "Finish the topic" : "Next question";
+                    _feedback.text = (ok ? "<color=#5BE38A><b>" + Loc.T("Right.") + "</b></color> " : "<color=#FF6B6B><b>" + Loc.T("Not quite.") + "</b></color> ") + q.ShownExplanation +
+                                     $"\n<color=#A8AFB8>{q.ShownSource}</color>" + LawLine(q);
+                    UIKit.ButtonLabel(_next).text = _index == _study.Count - 1 ? Loc.T("Finish the topic") : Loc.T("Next question");
                     return;
                 }
                 if (_index < _study.Count - 1) { _index++; ShowQuestion(); return; }
                 ShowStudyDone();
                 return;
             }
-            if (_chosen < 0) { _feedback.text = "<color=#FFC24D>Choose an answer first.</color>"; return; }
+            if (_chosen < 0) { _feedback.text = "<color=#FFC24D>" + Loc.T("Choose an answer first.") + "</color>"; return; }
             if (_index < _test.Items.Count - 1) { _index++; ShowQuestion(); return; }
-            if (_test.AnsweredCount < _test.Items.Count) { _feedback.text = "<color=#FFC24D>Some questions are not answered yet: use Back.</color>"; return; }
+            if (_test.AnsweredCount < _test.Items.Count) { _feedback.text = "<color=#FFC24D>" + Loc.T("Some questions are not answered yet: use Back.") + "</color>"; return; }
             FinishTest();
         }
 
@@ -211,14 +212,14 @@ namespace Masar.Game.UI
         {
             Clear();
             var col = Column();
-            Header(col, "STUDY", $"{TheoryBank.TopicTitle(_topic)}: {_studyRight} of {_study.Count} right");
-            UIKit.Size(UIKit.Label(col, _studyRight == _study.Count ? "All right. Try another topic, or the test." : "Go through the topic again to see the rules you missed.", 26, UIKit.TextDim, TextAnchor.UpperLeft), 80);
+            Header(col, Loc.T("STUDY"), Loc.F("{0}: {1} of {2} right", TheoryBank.TopicTitle(_topic), _studyRight, _study.Count));
+            UIKit.Size(UIKit.Label(col, _studyRight == _study.Count ? Loc.T("All right. Try another topic, or the test.") : Loc.T("Go through the topic again to see the rules you missed."), 26, UIKit.TextDim, TextAnchor.UpperLeft), 80);
             var row = UIKit.Rect(col, "Buttons");
             UIKit.Size(row, 80);
             UIKit.HStack(row, 16);
-            var again = UIKit.Button(row, "Again", () => StartStudy(_topic), 28, UIKit.Accent);
-            UIKit.Button(row, "Topics", ShowTopics, 28);
-            UIKit.Button(row, "Take the theory test", StartTest, 28);
+            var again = UIKit.Button(row, Loc.T("Again"), () => StartStudy(_topic), 28, UIKit.Accent);
+            UIKit.Button(row, Loc.T("Topics"), ShowTopics, 28);
+            UIKit.Button(row, Loc.T("Take the theory test"), StartTest, 28);
             Select(again.gameObject);
         }
 
@@ -235,16 +236,16 @@ namespace Masar.Game.UI
             SchoolProgress.SaveReport(SchoolStage.Theory, lines.ToString());
             Clear();
             var col = Column();
-            Header(col, "THEORY TEST RESULT", passed ? "Passed" : "Not passed");
-            UIKit.Size(UIKit.Label(col, $"<color={(passed ? "#5BE38A" : "#FF6B6B")}><b>{score} of {_test.Items.Count}</b></color> right. {TheoryBank.PassMark} are needed to pass (MASAR's format: the official test format is not published).", 30, UIKit.Text, TextAnchor.UpperLeft), 90).GetComponent<Text>().supportRichText = true;
-            string next = passed ? "Next: the yard test in the school yard, from the driving school menu." : "Study the topics you missed, then try again.";
-            if (licence) next = "All three tests passed: your MASAR licence is ready in the driving school menu.";
+            Header(col, Loc.T("THEORY TEST RESULT"), passed ? Loc.T("Passed") : Loc.T("Not passed"));
+            UIKit.Size(UIKit.Label(col, Loc.F("<color={0}><b>{1} of {2}</b></color> right. {3} are needed to pass (MASAR's format: the official test format is not published).", passed ? "#5BE38A" : "#FF6B6B", score, _test.Items.Count, TheoryBank.PassMark), 30, UIKit.Text, TextAnchor.UpperLeft), 90).GetComponent<Text>().supportRichText = true;
+            string next = passed ? Loc.T("Next: the yard test in the school yard, from the driving school menu.") : Loc.T("Study the topics you missed, then try again.");
+            if (licence) next = Loc.T("All three tests passed: your MASAR licence is ready in the driving school menu.");
             UIKit.Size(UIKit.Label(col, next, 26, UIKit.TextDim, TextAnchor.UpperLeft), 70);
             var row = UIKit.Rect(col, "Buttons");
             UIKit.Size(row, 80);
             UIKit.HStack(row, 16);
-            var review = UIKit.Button(row, $"Review the answers ({_test.Items.Count - score} wrong)", ShowReview, 28, UIKit.Accent);
-            UIKit.Button(row, "Done", () => _onClose?.Invoke(), 28);
+            var review = UIKit.Button(row, Loc.F("Review the answers ({0} wrong)", _test.Items.Count - score), ShowReview, 28, UIKit.Accent);
+            UIKit.Button(row, Loc.T("Done"), () => _onClose?.Invoke(), 28);
             Select(review.gameObject);
         }
 
@@ -253,7 +254,7 @@ namespace Masar.Game.UI
             _mode = Mode.Review;
             Clear();
             var col = Column(10f);
-            Header(col, "REVIEW", $"{_test.Score} of {_test.Items.Count} right: wrong answers first");
+            Header(col, Loc.T("REVIEW"), Loc.F("{0} of {1} right: wrong answers first", _test.Score, _test.Items.Count));
             UIKit.ScrollColumn(col, "Scroll", out var content);
             UIKit.Size(content.parent.parent.GetComponent<RectTransform>(), 860);
             UIKit.VStack(content, 18, new RectOffset(0, 16, 4, 16), true);
@@ -262,20 +263,25 @@ namespace Masar.Game.UI
             foreach (var it in order)
             {
                 var q = it.Question;
-                string yours = it.Answered ? it.Shown(it.Chosen) : "(no answer)";
+                string yours = it.Answered ? it.Shown(it.Chosen) : Loc.T("(no answer)");
                 var t = UIKit.Label(content,
-                    $"<b>{q.Text}</b>\n" +
-                    (it.Correct ? $"<color=#5BE38A>Your answer: {yours}</color>" : $"<color=#FF6B6B>Your answer: {yours}</color>\n<color=#5BE38A>Right answer: {q.Options[0]}</color>") +
-                    $"\n{q.Explanation}\n<color=#A8AFB8>{q.Source}</color>", 23, UIKit.Text, TextAnchor.UpperLeft);
+                    $"<b>{q.ShownText}</b>\n" +
+                    (it.Correct ? "<color=#5BE38A>" + Loc.F("Your answer: {0}", yours) + "</color>"
+                                : "<color=#FF6B6B>" + Loc.F("Your answer: {0}", yours) + "</color>\n<color=#5BE38A>" + Loc.F("Right answer: {0}", q.ShownOption(0)) + "</color>") +
+                    $"\n{q.ShownExplanation}\n<color=#A8AFB8>{q.ShownSource}</color>" + LawLine(q), 23, UIKit.Text, TextAnchor.UpperLeft);
                 t.supportRichText = true;   // the column sizes it to its text
             }
             var row = UIKit.Rect(col, "Buttons");
             UIKit.Size(row, 80);
             UIKit.HStack(row, 16);
-            var done = UIKit.Button(row, "Done", () => _onClose?.Invoke(), 28, UIKit.Accent);
-            UIKit.Button(row, "Study by topic", ShowTopics, 28);
+            var done = UIKit.Button(row, Loc.T("Done"), () => _onClose?.Invoke(), 28, UIKit.Accent);
+            UIKit.Button(row, Loc.T("Study by topic"), ShowTopics, 28);
             Select(done.gameObject);
         }
+
+        /// <summary>The law's own Arabic wording of the rule, under the source.</summary>
+        static string LawLine(TheoryQuestion q) =>
+            string.IsNullOrEmpty(q.LawText) ? "" : "\n<color=#A8AFB8>" + Loc.F("Law text (Arabic): «{0}»", q.LawText) + "</color>";
 
         static void Select(GameObject go)
         {

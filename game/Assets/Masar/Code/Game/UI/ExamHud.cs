@@ -31,6 +31,7 @@ namespace Masar.Game.UI
             // Examiner panel: left, under the performance overlay (it does not take touches, so it may overlap the steering zone)
             var panel = UIKit.Panel(root, "Examiner", new Color(0f, 0f, 0f, 0.55f));
             UIKit.Anchor(panel.rectTransform, new Vector2(0.01f, 0.48f), new Vector2(0.28f, 0.66f), Vector2.zero, Vector2.zero);
+            UIKit.FollowReadingDirection(panel.transform);   // the panel stays on the left; its contents read from the right in Arabic
             panel.raycastTarget = false;
             var bar = UIKit.Panel(panel.transform, "Bar", UIKit.Brand);
             UIKit.Anchor(bar.rectTransform, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, new Vector2(6f, 0f));
@@ -47,6 +48,7 @@ namespace Masar.Game.UI
             hud._instructionBg = UIKit.Panel(root, "Instruction", new Color(0.05f, 0.06f, 0.07f, 0.86f));
             // Below the top row (touch buttons, and the speed cluster in the touch layout)
             UIKit.Anchor(hud._instructionBg.rectTransform, new Vector2(0.31f, 0.725f), new Vector2(0.69f, 0.845f), Vector2.zero, Vector2.zero);
+            UIKit.FollowReadingDirection(hud._instructionBg.transform);   // Arabic: the arrow comes first, on the right
             hud._instructionBg.raycastTarget = false;
             hud._arrow = UIKit.Label(hud._instructionBg.transform, "", 76, UIKit.Brand, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Anchor(hud._arrow.rectTransform, Vector2.zero, new Vector2(0.17f, 1f), Vector2.zero, Vector2.zero);
@@ -104,7 +106,7 @@ namespace Masar.Game.UI
                 _view.transform.SetParent(frame.transform, false);
                 UIKit.Anchor(_view.rectTransform, Vector2.zero, Vector2.one, new Vector2(6f, 34f), new Vector2(-6f, -6f));
                 _view.raycastTarget = false;
-                var cap = UIKit.Label(frame.transform, "TOP VIEW", 18, UIKit.TextDim, TextAnchor.LowerCenter, FontStyle.Bold);
+                var cap = UIKit.Label(frame.transform, Loc.T("TOP VIEW"), 18, UIKit.TextDim, TextAnchor.LowerCenter, FontStyle.Bold);
                 UIKit.Anchor(cap.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 6f), new Vector2(0f, 32f));
             }
             if (_viewFrame == null) return;

@@ -1,6 +1,6 @@
 # MASAR: Project Status
 
-**Phase:** Month 5, driving school (planned and built 2026-11-30, TestFlight build 38) · **Last updated:** 2026-12-01 · **Gate 0:** the iPad runs it (TestFlight); device performance numbers still to capture
+**Phase:** Month 5, driving school (TestFlight build 38), then the Arabic UI (2026-12-01) · **Last updated:** 2026-12-01 · **Gate 0:** the iPad runs it (TestFlight); device performance numbers still to capture
 
 ## Summary
 
@@ -40,9 +40,11 @@ The Unity 6.3 LTS skeleton **compiles, passes its physics tests, and drives in t
 | **City fixes from the owner's drive (2026-11-26):** medians were flat asphalt with no kerb or lanes (the corner rounding filled every gap under 11 m between roads); now raised, kerbed, with date palms, and paved only where a turning path crosses. OSM buildings now keep off the sidewalk, so pedestrians no longer walk through walls (2.7 % → 0.1 % of walking positions). Every junction connector on asphalt; 3-minute benchmark drive 59.9 fps, 0 collisions. TestFlight build 34 | KNOWN_ISSUES C14, C15; `CityOpenSpaceCheck`; CI run 45880687632 (processingState VALID) |
 | **Month 4 (2026-11-29):** weather (clear, haze, dust, rain with wet roads and less grip), Saudi traffic rules from the Traffic Law with violation detection (speeding, red light, wrong way, headlights, accidents), SUVs, pickups and minibuses in AI traffic with calm, normal and hurried drivers, pedestrians crossing at signalized junctions. PC: 33/33 tests, all weathers at 60 fps on High, violation test 8/8, 0 AI–AI overlaps in a 3-minute drive. TestFlight build 36 | docs/research/TRAFFIC_RULES.md; KNOWN_ISSUES W1, R1, C16–C18; `-masarViolationTest`; CI run 46315074987 (processingState VALID) |
 | **Month 5 (2026-11-30): driving school.** Turn indicators and hazards on the player's car. A theory course and test: 70 questions written from the Traffic Law, each citing its article. A generated training yard with five manoeuvres, marked by an examiner. A road test in Tahlia with turn-by-turn directions, reroutes and fault marking. A hub with progress and a licence that unlocks the supercars. PC: 45/45 tests; yard QA 12/12; the road test driven by the autopilot passed with 0 faults, and driven badly failed with serious faults; yard 60 fps. Two older traffic bugs found and fixed: cars waited past the painted stop line, and AI cars that must give way did not see the player | `docs/research/DRIVING_TEST.md`; KNOWN_ISSUES S1–S6, C4; `-masarSchoolTest yard|road|. TestFlight build 38 | `docs/research/DRIVING_TEST.md`; KNOWN_ISSUES S1–S6, C4; `-masarSchoolTest yard|road|roadbad`; CI run 46523736304 (processingState VALID) |
+| **Arabic UI (2026-12-01):** Settings > Language (English / العربية, or the device language). Noto Sans Arabic (SIL OFL), MASAR's own shaping, right-to-left order and wrapping on the existing UI, 483 UI texts and the 70 theory questions in Arabic, menus mirrored, the law's Arabic wording shown under each explanation | 59/59 EditMode tests; the Arabic screenshot run of every screen (`build/review/arabic`) leaves no text in English; yard 60 fps with the Arabic HUD; Month 5 QA unchanged (yard 12/12, road 0 faults, bad drive failed, city 59.6 fps, 0 collisions) |
 
 ## In progress (Months 3–5)
 
+- **Arabic UI on the iPad (2026-12-01):** switch Settings > Language to العربية and look at the menus, the driving school, a theory question and the HUD; a native reader's review of the wording (ROADMAP AR-1..AR-5, KNOWN_ISSUES A1–A7).
 - **Driving school on the iPad:** take the theory test, a yard exercise and a practice route with the touch controls; check the indicator buttons and the D-pad on the G923 (KNOWN_ISSUES S3).
 - AI–AI overlaps are not fully gone: 0–3 per 3-minute run, from junction geometry the lane graph does not list as conflicting (KNOWN_ISSUES C4).
 - **Benchmark drive on the iPad:** the owner runs it once (pause menu, city map); the numbers go into PERFORMANCE_REPORT.md and close the open Gate 0 measurement.
@@ -64,4 +66,4 @@ The Unity 6.3 LTS skeleton **compiles, passes its physics tests, and drives in t
 
 1. Secrets → TestFlight the probe → G923 result on the iPad.
 2. TestFlight the game → performance numbers on the device (overlay + CSV) → Gate 0 review.
-3. Device benchmark numbers and the owner's review of Months 3–5 on the iPad. Then Month 6 (polish, vehicle settings, thermal and memory soak tests). Arabic UI, and the theory questions in Arabic, wait for the owner's OK to download an Arabic font.
+3. Device benchmark numbers and the owner's review of Months 3–5 on the iPad. Then Month 6 (polish, vehicle settings, thermal and memory soak tests).

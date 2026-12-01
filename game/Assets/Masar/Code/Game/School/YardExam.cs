@@ -80,7 +80,7 @@ namespace Masar.Game.School
         }
 
         bool IsTest => Request.Mode == SchoolMode.YardTest;
-        string Header => IsTest ? $"YARD TEST · {(int)_ex + 1} of {YardLayout.ExerciseCount}" : "YARD PRACTICE";
+        string Header => IsTest ? Loc.F("YARD TEST · {0} of {1}", (int)_ex + 1, YardLayout.ExerciseCount) : Loc.T("YARD PRACTICE");
 
         // ------------------------------------------------------------------ flow
 
@@ -92,14 +92,14 @@ namespace Masar.Game.School
             _hud.SetInstruction(null, null);
             _hud.SetGuidance("");
             string body = YardLayout.Instructions(_ex) +
-                          $"\n\n<color=#A8AFB8>Time allowed: {ExamHud.Clock(YardLayout.TimeLimit(_ex))}." +
-                          (YardLayout.CorrectionsAllowed(_ex) < 100 ? $" Changes between forward and reverse allowed: {YardLayout.CorrectionsAllowed(_ex)}." : "") +
-                          " The car is in Park: select Drive or Reverse to begin.</color>";
+                          "\n\n<color=#A8AFB8>" + Loc.F("Time allowed: {0}.", ExamHud.Clock(YardLayout.TimeLimit(_ex))) +
+                          (YardLayout.CorrectionsAllowed(_ex) < 100 ? " " + Loc.F("Changes between forward and reverse allowed: {0}.", YardLayout.CorrectionsAllowed(_ex)) : "") +
+                          " " + Loc.T("The car is in Park: select Drive or Reverse to begin.") + "</color>";
             if (IsTest && _ex == YardExercise.Slalom)
-                body = $"Five manoeuvres in the school yard, in the school car. Any serious fault, or more than {Faults.YardMaxMinor} minor faults in all, and the test is not passed.\n\n" + body;
+                body = Loc.F("Five manoeuvres in the school yard, in the school car. Any serious fault, or more than {0} minor faults in all, and the test is not passed.", Faults.YardMaxMinor) + "\n\n" + body;
             if (AutoContinue) { StartRun(); return; }
-            ShowCard($"{(IsTest ? $"Exercise {(int)_ex + 1} of {YardLayout.ExerciseCount}: " : "")}{YardLayout.Title(_ex)}", body,
-                ("Start", StartRun), ("Leave", Leave));
+            ShowCard(IsTest ? Loc.F("Exercise {0} of {1}: {2}", (int)_ex + 1, YardLayout.ExerciseCount, YardLayout.Title(_ex)) : YardLayout.Title(_ex), body,
+                (Loc.T("Start"), StartRun), (Loc.T("Leave"), Leave));
         }
 
         void PlaceCar()
@@ -143,11 +143,11 @@ namespace Masar.Game.School
         {
             switch (e)
             {
-                case YardExercise.Slalom: return "Weave through the cones: first one on your right";
-                case YardExercise.Reverse: return "Reverse along the lane past the far line";
-                case YardExercise.Bay: return "Reverse into the bay with the posts, then P";
-                case YardExercise.Parallel: return "Reverse into the box by the kerb, then P";
-                default: return "Stop with the front at the white line";
+                case YardExercise.Slalom: return Loc.T("Weave through the cones: first one on your right");
+                case YardExercise.Reverse: return Loc.T("Reverse along the lane past the far line");
+                case YardExercise.Bay: return Loc.T("Reverse into the bay with the posts, then P");
+                case YardExercise.Parallel: return Loc.T("Reverse into the box by the kerb, then P");
+                default: return Loc.T("Stop with the front at the white line");
             }
         }
 
@@ -162,9 +162,10 @@ namespace Masar.Game.School
             {
                 var f = Sheet.Items[i];
                 if (f.Severity == FaultSeverity.Serious) serious++; else minor++;
-                lines.Append($"{(f.Severity == FaultSeverity.Serious ? "<color=#FF6B6B>SERIOUS</color>" : "<color=#FFC24D>minor</color>")}  {f.Info.Title}{(string.IsNullOrEmpty(f.Detail) ? "" : " · " + f.Detail)}\n");
+                lines.Append($"{(f.Severity == FaultSeverity.Serious ? "<color=#FF6B6B>" + Loc.T("SERIOUS") + "</color>" : "<color=#FFC24D>" + Loc.T("minor") + "</color>")}  {f.Info.Title}{(string.IsNullOrEmpty(f.Detail) ? "" : " · " + f.Detail)}\n");
             }
-            string verdict = !completed ? $"Not completed: {why}" : serious > 0 ? "Completed, with a serious fault" : minor == 0 ? "Completed without faults" : $"Completed: {minor} minor fault{(minor == 1 ? "" : "s")}";
+            string verdict = !completed ? Loc.F("Not completed: {0}", why) : serious > 0 ? Loc.T("Completed, with a serious fault") : minor == 0 ? Loc.T("Completed without faults")
+                           : minor == 1 ? Loc.F("Completed: {0} minor fault", minor) : Loc.F("Completed: {0} minor faults", minor);
             _summaries.Add($"{YardLayout.Title(_ex)}: {verdict}");
             Debug.Log($"[MASAR school] yard {_ex}: {verdict} in {Time.time - _t0:F1}s, {_dirs.Changes} direction changes, rollback {_roll.Max:F2} m");
             _hud.SetInstruction(null, null);
@@ -177,16 +178,16 @@ namespace Masar.Game.School
             if (IsTest)
             {
                 if (AutoContinue) { if (last) FinishTest(); else Next(); return; }
-                ShowCard(YardLayout.Title(_ex), body + $"\n\n<color=#A8AFB8>So far: {Sheet.Minor} minor, {Sheet.Serious} serious.</color>",
-                    last ? ("See the result", (System.Action)FinishTest) : ("Next exercise", (System.Action)Next), ("Leave the test", Leave));
+                ShowCard(YardLayout.Title(_ex), body + "\n\n<color=#A8AFB8>" + Loc.F("So far: {0} minor, {1} serious.", Sheet.Minor, Sheet.Serious) + "</color>",
+                    last ? (Loc.T("See the result"), (System.Action)FinishTest) : (Loc.T("Next exercise"), (System.Action)Next), (Loc.T("Leave the test"), Leave));
             }
             else
             {
                 if (AutoContinue) { Finished = true; Completed?.Invoke(this); return; }
                 ShowCard(YardLayout.Title(_ex), body,
-                    ("Try again", () => { CloseCard(); Brief(); }),
-                    ("Next exercise", () => { CloseCard(); _ex = (YardExercise)(((int)_ex + 1) % YardLayout.ExerciseCount); Brief(); }),
-                    ("Leave", Leave));
+                    (Loc.T("Try again"), () => { CloseCard(); Brief(); }),
+                    (Loc.T("Next exercise"), () => { CloseCard(); _ex = (YardExercise)(((int)_ex + 1) % YardLayout.ExerciseCount); Brief(); }),
+                    (Loc.T("Leave"), Leave));
             }
         }
 
@@ -210,12 +211,12 @@ namespace Masar.Game.School
             Debug.Log("[MASAR school] yard test result\n" + report);
             Completed?.Invoke(this);
             if (AutoContinue) return;
-            string body = (passed ? "<color=#5BE38A>PASSED</color>" : "<color=#FF6B6B>NOT PASSED</color>") + $"   {Sheet.Verdict()}\n\n" +
+            string body = (passed ? "<color=#5BE38A>" + Loc.T("PASSED") + "</color>" : "<color=#FF6B6B>" + Loc.T("NOT PASSED") + "</color>") + $"   {Sheet.Verdict()}\n\n" +
                           string.Join("\n", _summaries) +
-                          (passed ? "\n\nNext: the road test in Tahlia, from the driving school menu." : "\n\nPractise the exercises that went wrong, then take the test again.") +
-                          (licence ? "\n\n<color=#FEBC5A>All three tests passed: your MASAR licence is ready in the driving school menu.</color>" : "") +
-                          (path != null ? $"\n\n<color=#A8AFB8>Full report: Files > MASAR > school > {System.IO.Path.GetFileName(path)}</color>" : "");
-            ShowCard("Yard test result", body, ("Back to the driving school", Leave), ("Take it again", () => { CloseCard(); Restart(); }));
+                          "\n\n" + (passed ? Loc.T("Next: the road test in Tahlia, from the driving school menu.") : Loc.T("Practise the exercises that went wrong, then take the test again.")) +
+                          (licence ? "\n\n<color=#FEBC5A>" + Loc.T("All three tests passed: your MASAR licence is ready in the driving school menu.") + "</color>" : "") +
+                          (path != null ? "\n\n<color=#A8AFB8>" + Loc.F("Full report: Files > MASAR > school > {0}", System.IO.Path.GetFileName(path)) + "</color>" : "");
+            ShowCard(Loc.T("Yard test result"), body, (Loc.T("Back to the driving school"), Leave), (Loc.T("Take it again"), () => { CloseCard(); Restart(); }));
         }
 
         void Restart()
@@ -273,7 +274,7 @@ namespace Masar.Game.School
         {
             var f = Sheet.Add(k, Time.time - _testT0, _car.Body.position, detail, YardLayout.Title(_ex), severity);
             var info = f.Info;
-            _hud.Notice($"{(f.Severity == FaultSeverity.Serious ? "Serious fault" : "Fault")}: {info.Title}{(string.IsNullOrEmpty(detail) ? "" : " · " + detail)}",
+            _hud.Notice((f.Severity == FaultSeverity.Serious ? Loc.F("Serious fault: {0}", info.Title) : Loc.F("Fault: {0}", info.Title)) + (string.IsNullOrEmpty(detail) ? "" : " · " + detail),
                 f.Severity == FaultSeverity.Serious ? ExamHud.SeriousColor : ExamHud.MinorColor);
             Debug.Log($"[MASAR school] yard fault ({_ex}): {f.Severity} {info.Title} {detail}");
         }
@@ -286,7 +287,7 @@ namespace Masar.Game.School
             var marker = c.collider.GetComponentInParent<YardMarker>();
             if (marker != null)
             {
-                if (Once($"m{marker.exercise}{marker.index}")) Fault(FaultKind.ConeTouched, marker.isCone ? $"cone {marker.index + 1}" : "marker post");
+                if (Once($"m{marker.exercise}{marker.index}")) Fault(FaultKind.ConeTouched, marker.isCone ? Loc.F("cone {0}", marker.index + 1) : Loc.T("marker post"));
                 return;
             }
             var n = c.GetContact(0).normal;
@@ -297,7 +298,7 @@ namespace Masar.Game.School
             }
             if (Mathf.Abs(n.y) > 0.6f) return;   // ground, ramp
             if (c.relativeVelocity.magnitude > 0.5f && Once("hit" + c.collider.GetInstanceID()))
-                Fault(FaultKind.Collision, $"hit {c.collider.name} at {c.relativeVelocity.magnitude * 3.6f:F0} km/h");
+                Fault(FaultKind.Collision, Loc.F("hit {0} at {1:F0} km/h", c.collider.name, c.relativeVelocity.magnitude * 3.6f));
         }
 
         void FixedUpdate()
@@ -316,12 +317,12 @@ namespace Masar.Game.School
             // --- general faults
             _dirs.Step(vFwd, dt);
             int allowed = YardLayout.CorrectionsAllowed(_ex);
-            if (_dirs.Changes > allowed && Once("dir" + _dirs.Changes)) Fault(FaultKind.TooManyCorrections, $"{_dirs.Changes} changes of direction (allowed {allowed})");
+            if (_dirs.Changes > allowed && Once("dir" + _dirs.Changes)) Fault(FaultKind.TooManyCorrections, Loc.F("{0} changes of direction (allowed {1})", _dirs.Changes, allowed));
             bool running = _car.Telemetry.EngineRunning;
             if (_engineWasRunning && !running && Once("stall")) Fault(FaultKind.Stall, "");
             _engineWasRunning = running;
             CheckKerbMount();
-            if (elapsed > YardLayout.TimeLimit(_ex)) { EndExercise(false, "out of time"); return; }
+            if (elapsed > YardLayout.TimeLimit(_ex)) { EndExercise(false, Loc.T("out of time")); return; }
 
             // --- the exercise
             string guide = "";
@@ -330,16 +331,17 @@ namespace Masar.Game.School
                 case YardExercise.Slalom:
                 {
                     var r = _gates.Step(_prevX, pos);
-                    if (r == SlalomGates.Result.Missed) { EndExercise(false, $"cone {_gates.Next} passed on the wrong side"); return; }
-                    if (Mathf.Abs(pos.y - YardLayout.SlalomZ) > 7f) { EndExercise(false, "left the slalom course"); return; }
+                    if (r == SlalomGates.Result.Missed) { EndExercise(false, Loc.F("cone {0} passed on the wrong side", _gates.Next)); return; }
+                    if (Mathf.Abs(pos.y - YardLayout.SlalomZ) > 7f) { EndExercise(false, Loc.T("left the slalom course")); return; }
                     if (_gates.Done && pos.x > YardLayout.SlalomFinishX) { EndExercise(true, ""); return; }
-                    guide = _gates.Done ? "Drive over the finish line" : $"Cone {_gates.Next + 1} of {_gates.Count}: keep it on your {(SlalomGates.RequiredSide(_gates.Next) > 0 ? "RIGHT" : "LEFT")}";
+                    guide = _gates.Done ? Loc.T("Drive over the finish line")
+                        : SlalomGates.RequiredSide(_gates.Next) > 0 ? Loc.F("Cone {0} of {1}: keep it on your RIGHT", _gates.Next + 1, _gates.Count) : Loc.F("Cone {0} of {1}: keep it on your LEFT", _gates.Next + 1, _gates.Count);
                     break;
                 }
                 case YardExercise.Reverse:
                 {
                     float off = pos.y - YardLayout.ReverseZ;
-                    if (Mathf.Abs(off) > 3.2f) { EndExercise(false, "left the reversing lane"); return; }
+                    if (Mathf.Abs(off) > 3.2f) { EndExercise(false, Loc.T("left the reversing lane")); return; }
                     // Wheels on or over the side lines while inside the lane's length
                     var sim = _car.Simulation;
                     for (int i = 0; i < 4; i++)
@@ -349,12 +351,12 @@ namespace Masar.Game.School
                         if (cp.x < YardLayout.ReverseFarX || cp.x > YardLayout.ReverseEntryX) continue;
                         float edge = YardLayout.ReverseHalfWidth - 0.06f - 0.10f;   // line half width, tyre half width
                         float lat = cp.z - YardLayout.ReverseZ;
-                        if (Mathf.Abs(lat) > edge && Once(lat > 0 ? "lineN" : "lineS")) Fault(FaultKind.LineTouched, lat > 0 ? "left-hand line" : "right-hand line");
+                        if (Mathf.Abs(lat) > edge && Once(lat > 0 ? "lineN" : "lineS")) Fault(FaultKind.LineTouched, lat > 0 ? Loc.T("left-hand line") : Loc.T("right-hand line"));
                     }
                     float maxX = float.MinValue;
                     foreach (var c in _corners) maxX = Mathf.Max(maxX, c.x);
                     if (maxX < YardLayout.ReverseFarX) { EndExercise(true, ""); return; }
-                    guide = $"Off centre {Mathf.Abs(off):F2} m {(off > 0 ? "(toward your left)" : "(toward your right)")} · {Mathf.Max(0f, maxX - YardLayout.ReverseFarX):F1} m to go";
+                    guide = (off > 0 ? Loc.F("Off centre {0:F2} m (toward your left)", Mathf.Abs(off)) : Loc.F("Off centre {0:F2} m (toward your right)", Mathf.Abs(off))) + " · " + Loc.F("{0:F1} m to go", Mathf.Max(0f, maxX - YardLayout.ReverseFarX));
                     break;
                 }
                 case YardExercise.Bay:
@@ -377,7 +379,7 @@ namespace Masar.Game.School
             }
             _prevX = pos.x;
             if (!IsTest) _hud.SetGuidance(guide);
-            _hud.SetStatus($"{ExamHud.Clock(elapsed)} of {ExamHud.Clock(YardLayout.TimeLimit(_ex))}   ·   minor {Sheet.Minor}   ·   serious {(Sheet.Serious > 0 ? $"<color=#FF6B6B>{Sheet.Serious}</color>" : "0")}");
+            _hud.SetStatus(Loc.F("{0} of {1}   ·   minor {2}   ·   serious {3}", ExamHud.Clock(elapsed), ExamHud.Clock(YardLayout.TimeLimit(_ex)), Sheet.Minor, Sheet.Serious > 0 ? $"<color=#FF6B6B>{Sheet.Serious}</color>" : "0"));
             UpdateView(speed);
         }
 
@@ -399,7 +401,7 @@ namespace Masar.Game.School
             // Far from the box the gaps mean nothing yet
             var p2 = new Vector2(_car.Body.position.x, _car.Body.position.z);
             if (YardJudge.Outside(box, p2) > 6f)
-                return bay ? "Drive past the bay with the posts, then reverse into it" : "Drive past the box, stop level with its front posts, then reverse in";
+                return bay ? Loc.T("Drive past the bay with the posts, then reverse into it") : Loc.T("Drive past the box, stop level with its front posts, then reverse in");
             float left = float.MaxValue, right = float.MaxValue, front = float.MaxValue, back = float.MaxValue;
             foreach (var c in _corners)
             {
@@ -410,16 +412,16 @@ namespace Masar.Game.School
             // Sides as the driver sees them: facing south (reversed into the bay) the driver's left is east
             bool south = fwd.y < 0f;
             float dl = south ? right : left, dr = south ? left : right;
-            if (bay) return $"Left {Fmt(dl)} · right {Fmt(dr)} · to the back line {Fmt(back)} · angle {angle:F0}°";
-            return $"Kerb gap {Fmt(YardJudge.KerbGap(_corners, YardLayout.KerbX))} · front {Fmt(back)} · rear {Fmt(front)} · angle {angle:F0}°";
+            if (bay) return Loc.F("Left {0} · right {1} · to the back line {2} · angle {3:F0}°", Fmt(dl), Fmt(dr), Fmt(back), angle);
+            return Loc.F("Kerb gap {0} · front {1} · rear {2} · angle {3:F0}°", Fmt(YardJudge.KerbGap(_corners, YardLayout.KerbX)), Fmt(back), Fmt(front), angle);
         }
 
-        static string Fmt(float m) => m < 0f ? $"<color=#FF6B6B>{m:F2} m</color>" : $"{m:F2} m";
+        static string Fmt(float m) => m < 0f ? "<color=#FF6B6B>" + Loc.F("{0} m", m.ToString("F2")) + "</color>" : Loc.F("{0} m", m.ToString("F2"));
 
         void JudgeParking(Rect box, bool bay, Vector2 fwd)
         {
             // Bay: reversed in, so the car faces out (south). Parallel: facing the way of the traffic (north).
-            if (bay ? fwd.y > -0.7f : fwd.y < 0.7f) { EndExercise(false, bay ? "parked nose-in: reverse into the bay" : "parked facing the wrong way"); return; }
+            if (bay ? fwd.y > -0.7f : fwd.y < 0.7f) { EndExercise(false, bay ? Loc.T("parked nose-in: reverse into the bay") : Loc.T("parked facing the wrong way")); return; }
             float angle = YardJudge.AxisAngle(fwd, Vector2.up);
             var r = YardJudge.JudgeParking(box, _corners, angle, out string why);
             if (r == YardJudge.Parking.Failed) { EndExercise(false, why); return; }
@@ -427,7 +429,7 @@ namespace Masar.Game.School
             if (!bay)
             {
                 float gap = YardJudge.KerbGap(_corners, YardLayout.KerbX);
-                if (gap > 0.35f) Fault(FaultKind.PoorPosition, $"{gap:F2} m from the kerb (35 cm at most)");
+                if (gap > 0.35f) Fault(FaultKind.PoorPosition, Loc.F("{0:F2} m from the kerb (35 cm at most)", gap));
             }
             EndExercise(true, "");
         }
@@ -439,30 +441,30 @@ namespace Masar.Game.School
             float toLine = YardLayout.HillStopZ - frontZ;
             if (!_hillStopped)
             {
-                if (toLine < -1.0f) { EndExercise(false, "drove past the stop line without stopping"); return false; }
+                if (toLine < -1.0f) { EndExercise(false, Loc.T("drove past the stop line without stopping")); return false; }
                 _still = speed < 0.1f ? _still + dt : 0f;
                 bool onSlope = pos.y > YardLayout.RampUpZ0 + 1f;
                 if (_still > 1.5f && onSlope && toLine < 1.5f)
                 {
                     _hillStopped = true;
-                    if (toLine < -0.3f) Fault(FaultKind.PoorPosition, $"stopped {-toLine:F1} m past the line");
+                    if (toLine < -0.3f) Fault(FaultKind.PoorPosition, Loc.F("stopped {0:F1} m past the line", -toLine));
                     _roll.Begin(pos.y);
                     _hillHold = 0f;
-                    _hud.SetInstruction("↑", "Hold it... now move off up the hill");
+                    _hud.SetInstruction("↑", Loc.T("Hold it... now move off up the hill"));
                 }
-                guide = $"Front of the car to the line: {toLine:F1} m";
+                guide = Loc.F("Front of the car to the line: {0:F1} m", toLine);
                 return true;
             }
             _hillHold += dt;
             _roll.Step(pos.y);
             if (_roll.Finished && Once("rollback"))
             {
-                if (_roll.Max > RollbackMeter.Serious) Fault(FaultKind.Rollback, $"{_roll.Max:F2} m back", FaultSeverity.Serious);
-                else if (_roll.Max > RollbackMeter.Minor) Fault(FaultKind.Rollback, $"{_roll.Max:F2} m back");
-                _hud.SetInstruction("↑", "Drive over the top and down to the end");
+                if (_roll.Max > RollbackMeter.Serious) Fault(FaultKind.Rollback, Loc.F("{0:F2} m back", _roll.Max), FaultSeverity.Serious);
+                else if (_roll.Max > RollbackMeter.Minor) Fault(FaultKind.Rollback, Loc.F("{0:F2} m back", _roll.Max));
+                _hud.SetInstruction("↑", Loc.T("Drive over the top and down to the end"));
             }
             if (pos.y > YardLayout.RampDownZ1 + 1f) { EndExercise(true, ""); return false; }
-            guide = _roll.Finished ? $"Rolled back {_roll.Max:F2} m" : $"Rolling back: {Mathf.Max(0f, _roll.Max):F2} m";
+            guide = _roll.Finished ? Loc.F("Rolled back {0:F2} m", _roll.Max) : Loc.F("Rolling back: {0:F2} m", Mathf.Max(0f, _roll.Max));
             return true;
         }
 

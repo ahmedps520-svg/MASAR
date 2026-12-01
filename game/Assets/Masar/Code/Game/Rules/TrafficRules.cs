@@ -10,13 +10,16 @@ namespace Masar.Game.Rules
     public readonly struct Rule
     {
         public readonly Violation Id;
-        public readonly string Title;      // shown on screen (English: the UI font has no Arabic yet, KNOWN_ISSUES T2)
-        public readonly string Arabic;     // the law's own wording, for the docs and the Arabic UI later
-        public readonly string Source;     // article / table of the Traffic Law
+        private readonly string _title, _source;   // English; shown through Loc
+        public readonly string Arabic;     // the law's own wording
+        /// <summary>Shown on screen, in the UI language.</summary>
+        public string Title => Loc.T(_title);
+        /// <summary>Article / table of the Traffic Law, in the UI language.</summary>
+        public string Source => Loc.T(_source);
         public readonly int FineMin, FineMax;   // SAR, 0 = no fixed fine in the law
 
         public Rule(Violation id, string title, string arabic, string source, int min, int max)
-        { Id = id; Title = title; Arabic = arabic; Source = source; FineMin = min; FineMax = max; }
+        { Id = id; _title = title; Arabic = arabic; _source = source; FineMin = min; FineMax = max; }
 
         public string FineText => TrafficRules.FineText(FineMin, FineMax);
     }
@@ -34,26 +37,26 @@ namespace Masar.Game.Rules
     {
         static readonly Dictionary<Violation, Rule> Rules = new Dictionary<Violation, Rule>
         {
-            [Violation.Speeding] = new Rule(Violation.Speeding, "Speeding",
-                "تجاوز السرعة المحددة", "Traffic Law, Table 8 (M/115, 1439H)", 150, 2000),
-            [Violation.RedLight] = new Rule(Violation.RedLight, "Ran a red light",
-                "تجاوز إشارة المرور الضوئية أثناء الضوء الأحمر", "Traffic Law, Table 6; Article 68 (6)", 3000, 6000),
-            [Violation.WrongWay] = new Rule(Violation.WrongWay, "Driving against the traffic",
-                "قيادة المركبة بالاتجاه المعاكس لحركة السير", "Traffic Law, Table 1; Article 68 (1)", 500, 900),
-            [Violation.NoHeadlights] = new Rule(Violation.NoHeadlights, "No headlights in poor visibility",
+            [Violation.Speeding] = new Rule(Violation.Speeding, Loc.Key("Speeding"),
+                "تجاوز السرعة المحددة", Loc.Key("Traffic Law, Table 8 (M/115, 1439H)"), 150, 2000),
+            [Violation.RedLight] = new Rule(Violation.RedLight, Loc.Key("Ran a red light"),
+                "تجاوز إشارة المرور الضوئية أثناء الضوء الأحمر", Loc.Key("Traffic Law, Table 6; Article 68 (6)"), 3000, 6000),
+            [Violation.WrongWay] = new Rule(Violation.WrongWay, Loc.Key("Driving against the traffic"),
+                "قيادة المركبة بالاتجاه المعاكس لحركة السير", Loc.Key("Traffic Law, Table 1; Article 68 (1)"), 500, 900),
+            [Violation.NoHeadlights] = new Rule(Violation.NoHeadlights, Loc.Key("No headlights in poor visibility"),
                 "عدم استخدام الأنوار اللازمة عند السير أو في الأحوال الجوية التي تكون فيها الرؤية غير واضحة",
-                "Traffic Law, Table 1; Article 68 (1)", 500, 900),
-            [Violation.Collision] = new Rule(Violation.Collision, "Traffic accident",
-                "حادث مروري", "Traffic Law, Article 2 (40), Article 63", 0, 0),
-            [Violation.PedestrianHit] = new Rule(Violation.PedestrianHit, "Hit a pedestrian (serious accident)",
-                "حادث مروري جسيم", "Traffic Law, Article 2 (40 b), Article 62", 0, 10000),
+                Loc.Key("Traffic Law, Table 1; Article 68 (1)"), 500, 900),
+            [Violation.Collision] = new Rule(Violation.Collision, Loc.Key("Traffic accident"),
+                "حادث مروري", Loc.Key("Traffic Law, Article 2 (40), Article 63"), 0, 0),
+            [Violation.PedestrianHit] = new Rule(Violation.PedestrianHit, Loc.Key("Hit a pedestrian (serious accident)"),
+                "حادث مروري جسيم", Loc.Key("Traffic Law, Article 2 (40 b), Article 62"), 0, 10000),
         };
 
         public static Rule Get(Violation v) => Rules[v];
 
-        /// <summary>"SAR 3,000–6,000", "up to SAR 10,000", or "" when the law sets no fixed fine.</summary>
+        /// <summary>"SAR 3,000–6,000", "up to SAR 10,000", or "" when the law sets no fixed fine (in the UI language).</summary>
         public static string FineText(int min, int max) =>
-            max <= 0 ? "" : min <= 0 ? $"up to SAR {max:N0}" : min == max ? $"SAR {min:N0}" : $"SAR {min:N0}–{max:N0}";
+            max <= 0 ? "" : min <= 0 ? Loc.F("up to SAR {0:N0}", max) : min == max ? Loc.F("SAR {0:N0}", min) : Loc.F("SAR {0:N0}–{1:N0}", min, max);
 
         /// <summary>
         /// Speeding fine band from Table 8. Roads with a limit of 120 km/h or less: fined from more than

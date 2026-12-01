@@ -30,6 +30,7 @@ namespace Masar.Game.UI
         private MenuShowroom _showroom;
         private bool _loading;
         private static bool s_CmdSchoolDone;
+        private static bool s_ReopenSettings;
 
         private void Start()
         {
@@ -38,6 +39,7 @@ namespace Masar.Game.UI
             _showroom = FindFirstObjectByType<MenuShowroom>();
             _canvas = UIKit.CreateCanvas("MainMenu", 10);
             var root = _canvas.transform;
+            UIKit.FollowReadingDirection(root);   // Arabic: the whole menu is mirrored
             _menuGroup = root.gameObject.AddComponent<CanvasGroup>();
             root.gameObject.AddComponent<UIKit.ModalToken>();   // a full-screen menu: the perf overlay stays hidden
 
@@ -54,33 +56,33 @@ namespace Masar.Game.UI
                 UIKit.Place(img.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(84, -70), new Vector2(140, 140));
             }
             float bx = logo != null ? 252f : 84f;
-            var word = UIKit.Label(root, "MASAR", 88, UIKit.Text, TextAnchor.UpperLeft, FontStyle.Bold);
+            var word = UIKit.Label(root, Loc.T("MASAR"), 88, UIKit.Text, TextAnchor.UpperLeft, FontStyle.Bold);
             UIKit.Place(word.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(bx - 4f, -66), new Vector2(700, 100));
-            var tag = UIKit.Label(root, "JEDDAH DRIVING SIMULATOR", 22, UIKit.TextDim, TextAnchor.UpperLeft, FontStyle.Bold);
+            var tag = UIKit.Label(root, Loc.T("JEDDAH DRIVING SIMULATOR"), 22, UIKit.TextDim, TextAnchor.UpperLeft, FontStyle.Bold);
             UIKit.Place(tag.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(bx, -172), new Vector2(700, 30));
             var chip = UIKit.Panel(root, "AlphaChip", UIKit.BrandRed);
             UIKit.Place(chip.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(bx + word.preferredWidth + 18f, -90), new Vector2(104, 36));
-            var chipText = UIKit.Label(chip.transform, "ALPHA", 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var chipText = UIKit.Label(chip.transform, Loc.T("ALPHA"), 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Anchor(chipText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             // Menu list
             _list = UIKit.Rect(root, "Menu");
             UIKit.Place(_list, new Vector2(0, 1), new Vector2(0, 1), new Vector2(84, -290), new Vector2(680, 820));
             UIKit.VStack(_list, 10, new RectOffset(0, 0, 0, 0));
-            _firstRow = Row(_list, "FREE DRIVE", "Tahlia Street · Al Rawdah · real Jeddah roads", () => OnDrive("Tahlia"), true).btn;
-            _schoolSub = Row(_list, "DRIVING SCHOOL", SchoolLine(), ToggleSchool, false).sub;
-            Row(_list, "TEST BLOCK", "A small Jeddah-style block for testing", () => OnDrive("TestBlock"), false);
-            _garageSub = Row(_list, "GARAGE", CarName(), ToggleCars, false).sub;
-            Row(_list, "SETTINGS", "Graphics, driving, city and cameras", ToggleSettings, false);
-            Row(_list, "CONTROLLERS", "Input devices and wheel test", ToggleDevices, false);
-            Row(_list, "ABOUT THIS ALPHA", "What works, what doesn't yet, diagnostics", ToggleAbout, false);
+            _firstRow = Row(_list, Loc.T("FREE DRIVE"), Loc.T("Tahlia Street · Al Rawdah · real Jeddah roads"), () => OnDrive("Tahlia"), true).btn;
+            _schoolSub = Row(_list, Loc.T("DRIVING SCHOOL"), SchoolLine(), ToggleSchool, false).sub;
+            Row(_list, Loc.T("TEST BLOCK"), Loc.T("A small Jeddah-style block for testing"), () => OnDrive("TestBlock"), false);
+            _garageSub = Row(_list, Loc.T("GARAGE"), CarName(), ToggleCars, false).sub;
+            Row(_list, Loc.T("SETTINGS"), Loc.T("Graphics, driving, city and cameras"), ToggleSettings, false);
+            Row(_list, Loc.T("CONTROLLERS"), Loc.T("Input devices and wheel test"), ToggleDevices, false);
+            Row(_list, Loc.T("ABOUT THIS ALPHA"), Loc.T("What works, what doesn't yet, diagnostics"), ToggleAbout, false);
 #if !UNITY_IOS
-            Row(_list, "QUIT", "Back to the desktop", Application.Quit, false);
+            Row(_list, Loc.T("QUIT"), Loc.T("Back to the desktop"), Application.Quit, false);
 #endif
             _rowGroups = _list.GetComponentsInChildren<CanvasGroup>();
 
             // Caption of the car on show, bottom right
-            var onShow = UIKit.Label(root, "ON DISPLAY", 20, UIKit.TextDim, TextAnchor.LowerRight, FontStyle.Bold);
+            var onShow = UIKit.Label(root, Loc.T("ON DISPLAY"), 20, UIKit.TextDim, TextAnchor.LowerRight, FontStyle.Bold);
             UIKit.Place(onShow.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-84, 150), new Vector2(900, 28));
             _carCaption = UIKit.Label(root, "", 46, UIKit.Text, TextAnchor.LowerRight, FontStyle.Bold);
             UIKit.Place(_carCaption.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-84, 92), new Vector2(1100, 58));
@@ -90,7 +92,7 @@ namespace Masar.Game.UI
 
             // Footer
             var build = DiagnosticsReport.ReadBuildInfo().build;
-            var footer = UIKit.Label(root, $"Alpha · build {build}      Map data © OpenStreetMap contributors (ODbL)", 18, UIKit.TextDim, TextAnchor.LowerLeft);
+            var footer = UIKit.Label(root, Loc.F("Alpha · build {0}      Map data © OpenStreetMap contributors (ODbL)", build), 18, UIKit.TextDim, TextAnchor.LowerLeft);
             UIKit.Place(footer.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(84, 40), new Vector2(1200, 26));
 
             // QA: "-masarSchool ..." goes straight into a driving-school drive, once per launch
@@ -102,6 +104,12 @@ namespace Masar.Game.UI
             {
                 Masar.Game.School.SchoolSession.ReturnToSchool = false;
                 ToggleSchool();
+            }
+
+            if (s_ReopenSettings)
+            {
+                s_ReopenSettings = false;
+                ToggleSettings();
             }
 
             if (!IntroSequence.Played)
@@ -123,7 +131,7 @@ namespace Masar.Game.UI
             {
                 t += Time.unscaledDeltaTime;
                 float e = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.5f), 3f);
-                _list.anchoredPosition = end + new Vector2(-48f * (1f - e), 0f);
+                _list.anchoredPosition = end + new Vector2((UIKit.IsRtl(_list) ? 48f : -48f) * (1f - e), 0f);
                 for (int i = 0; i < _rowGroups.Length; i++) _rowGroups[i].alpha = Mathf.Clamp01((t - i * 0.06f) / 0.3f);
                 yield return null;
             }
@@ -159,7 +167,7 @@ namespace Masar.Game.UI
             var s = UIKit.Label(bg.transform, sub, primary ? 24 : 21, primary ? UIKit.Brand : UIKit.TextDim, TextAnchor.UpperLeft);
             s.horizontalOverflow = HorizontalWrapMode.Overflow;
             UIKit.Anchor(s.rectTransform, Vector2.zero, new Vector2(1f, 0.44f), new Vector2(34f, 6f), new Vector2(-70f, -4f));
-            var chev = UIKit.Label(bg.transform, "›", primary ? 76 : 54, primary ? UIKit.Brand : UIKit.TextDim, TextAnchor.MiddleRight, FontStyle.Bold);
+            var chev = UIKit.Label(bg.transform, UIKit.IsRtl(bg.transform) ? "‹" : "›", primary ? 76 : 54, primary ? UIKit.Brand : UIKit.TextDim, TextAnchor.MiddleRight, FontStyle.Bold);
             UIKit.Anchor(chev.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-24f, 6f));
             return (btn, s);
         }
@@ -179,13 +187,14 @@ namespace Masar.Game.UI
             var img = UIKit.Rect(parent, name).gameObject.AddComponent<RawImage>();
             img.texture = tex;
             img.raycastTarget = false;
+            if (horizontal && UIKit.IsRtl(img.transform)) img.uvRect = new Rect(1f, 0f, -1f, 1f);   // darkest at the right edge
             UIKit.Anchor(img.rectTransform, min, max, Vector2.zero, Vector2.zero);
         }
 
         private string CarName()
         {
             var e = CarCatalog.Instance != null ? CarCatalog.Instance.FindOrDefault(SettingsStore.Current.selectedCar) : null;
-            return e != null ? e.displayName : "Test sedan";
+            return e != null ? e.displayName : Loc.T("Test sedan");
         }
 
         private void RefreshCar()
@@ -216,6 +225,7 @@ namespace Masar.Game.UI
             bool yard = driveScene == Masar.Game.School.YardLayout.SceneName;
             var canvas = UIKit.CreateCanvas("Loading", 150);
             DontDestroyOnLoad(canvas.gameObject);
+            UIKit.FollowReadingDirection(canvas.transform);
             canvas.gameObject.AddComponent<UIKit.ModalToken>();
             var group = canvas.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;   // faded in by LoadingRun
@@ -228,14 +238,14 @@ namespace Masar.Game.UI
                 img.texture = logo;
                 UIKit.Place(img.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-84, 150), new Vector2(120, 120));
             }
-            var kicker = UIKit.Label(root, "LOADING", 22, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold);
+            var kicker = UIKit.Label(root, Loc.T("LOADING"), 22, UIKit.Brand, TextAnchor.LowerLeft, FontStyle.Bold);
             UIKit.Place(kicker.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(84, 386), new Vector2(1400, 30));
-            var title = UIKit.Label(root, city ? "TAHLIA · AL RAWDAH" : yard ? "DRIVING SCHOOL YARD" : "TEST BLOCK", 84, UIKit.Text, TextAnchor.LowerLeft, FontStyle.Bold);
+            var title = UIKit.Label(root, city ? Loc.T("TAHLIA · AL RAWDAH") : yard ? Loc.T("DRIVING SCHOOL YARD") : Loc.T("TEST BLOCK"), 84, UIKit.Text, TextAnchor.LowerLeft, FontStyle.Bold);
             UIKit.Place(title.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(80, 262), new Vector2(1500, 110));
             var sub = UIKit.Label(root, city
-                    ? "Jeddah  ·  4.4 × 2.6 km of real OpenStreetMap roads, with the flyovers and tunnels in the map"
-                    : yard ? "Slalom, straight reversing, bay and parallel parking, and a hill start"
-                    : "A small Jeddah-style street block for testing the car and the cameras",
+                    ? Loc.T("Jeddah  ·  4.4 × 2.6 km of real OpenStreetMap roads, with the flyovers and tunnels in the map")
+                    : yard ? Loc.T("Slalom, straight reversing, bay and parallel parking, and a hill start")
+                    : Loc.T("A small Jeddah-style street block for testing the car and the cameras"),
                 26, UIKit.TextDim, TextAnchor.UpperLeft);
             UIKit.Place(sub.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(84, 216), new Vector2(1500, 40));
             var bar = UIKit.Panel(root, "Bar", new Color(1f, 1f, 1f, 0.1f));
@@ -289,7 +299,7 @@ namespace Masar.Game.UI
                         int needed = Masar.World.CityLodManager.Needed, missing = Masar.World.CityLodManager.Missing;
                         float target = from + (1f - from) * (needed == 0 ? 0f : (needed - missing) / (float)needed);
                         Show(Mathf.MoveTowards(_shown, target, Time.unscaledDeltaTime * 1.5f),
-                            needed > 0 ? $"city blocks {needed - missing} of {needed}" : null);
+                            needed > 0 ? Loc.F("city blocks {0} of {1}", needed - missing, needed) : null);
                         yield return null;
                     }
                     if (!Masar.World.CityLodManager.Settled) Debug.LogWarning("[MASAR] City blocks still loading after 120 s: starting anyway");
@@ -302,7 +312,8 @@ namespace Masar.Game.UI
             private void Show(float p, string detail)
             {
                 _shown = Mathf.Max(_shown, p);
-                fill.rectTransform.anchorMax = new Vector2(_shown, 1f);
+                if (UIKit.IsRtl(fill.transform)) { fill.rectTransform.anchorMin = new Vector2(1f - _shown, 0f); fill.rectTransform.anchorMax = Vector2.one; }
+                else fill.rectTransform.anchorMax = new Vector2(_shown, 1f);
                 pct.text = detail != null ? $"{_shown * 100f:F0}%   ·   {detail}" : $"{_shown * 100f:F0}%";
             }
 
@@ -339,7 +350,14 @@ namespace Masar.Game.UI
         public void ToggleCars() => Toggle<CarSelectPanel>(close => CarSelectPanel.Create(_canvas.transform,
             e => { RefreshCar(); close(); }, close).gameObject);
 
-        public void ToggleSettings() => Toggle<SettingsPanel>(close => SettingsPanel.Create(_canvas.transform, null, close).gameObject);
+        public void ToggleSettings() => Toggle<SettingsPanel>(close => SettingsPanel.Create(_canvas.transform, null, close, null, OnLanguageChanged).gameObject);
+
+        /// <summary>A new UI language: the menu scene is loaded again, so every screen is built in it, and Settings opens again where it was.</summary>
+        private void OnLanguageChanged()
+        {
+            s_ReopenSettings = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
 
         public void ToggleDevices() => Toggle<DevicePanel>(close => DevicePanel.Create(_canvas.transform, close).gameObject);
 
@@ -356,10 +374,10 @@ namespace Masar.Game.UI
 
         private static string SchoolLine()
         {
-            if (Masar.Game.School.SchoolProgress.HasLicence) return "Licensed · retake any test";
+            if (Masar.Game.School.SchoolProgress.HasLicence) return Loc.T("Licensed · retake any test");
             var d = Masar.Game.School.SchoolProgress.Data;
             int done = (d.theoryPassed ? 1 : 0) + (d.yardPassed ? 1 : 0) + (d.roadPassed ? 1 : 0);
-            return done == 0 ? "Theory, yard and road tests for your licence" : $"{done} of 3 tests passed";
+            return done == 0 ? Loc.T("Theory, yard and road tests for your licence") : Loc.F("{0} of 3 tests passed", done);
         }
 
         private void RefreshSchoolLine() { if (_schoolSub != null) _schoolSub.text = SchoolLine(); }

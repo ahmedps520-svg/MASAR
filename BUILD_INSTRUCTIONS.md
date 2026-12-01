@@ -71,6 +71,16 @@ The whole `Art/Vehicles/` folder is gitignored, because some of these licenses f
 
 Adding another car means adding one `Spec` entry in `ImportedCarBuilder.cs`: name patterns for the tires, calipers, steering wheel, lamps, paint and glass, plus the class of engine and chassis. Review a car with `MasarScreenshots.CaptureAll -masarCar <id> -masarViews 01,02,10`, or measure it with the player smoke test plus `-masarCar <id>`.
 
+### The Arabic font (in git)
+
+`game/Assets/Masar/Art/Fonts/Resources/MasarFonts/` holds the Arabic UI font and its licence (ASSET_INVENTORY F001). They are in git, as the SIL Open Font License allows. `Code/Editor/MasarFontImport.cs` sets the import settings on every import, including the fallback to the built-in Latin font, so nothing is set by hand. To update the font, download the new `NotoSansArabic-Regular.ttf` from the official Noto release (it needs the owner's OK) and write MASAR's copy with its UI line metrics:
+
+```powershell
+powershell -File tools/fonts/Set-FontLineMetrics.ps1 -Source NotoSansArabic-Regular.ttf -Target game/Assets/Masar/Art/Fonts/Resources/MasarFonts/NotoSansArabic-Regular-Masar.ttf -Ascender 1000 -Descender -500
+```
+
+Then update the hashes in F001 and run the EditMode tests (`ArabicTests` checks the font has every glyph the Arabic text uses).
+
 ### Automated checks on Windows
 
 | Check | Command |
@@ -92,6 +102,7 @@ Adding another car means adding one `Spec` entry in `ImportedCarBuilder.cs`: nam
 | Engine sound pitch against the logged rpm | `py -3 -I tools/audio_pitch_check.py <recording.wav> <player.log> <cylinders>` |
 | All graphics tiers, measured | `powershell -ExecutionPolicy Bypass -File tools\perf-tiers.ps1`, written to `build/perf/tiers.csv` |
 | UI layout capture at iPad aspect (menu, settings, devices, touch HUD, pause, driving school hub, theory test, yard briefing and practice, road test) | `build\windows\MASAR.exe -masarUiCapture -screen-width 1934 -screen-height 1333 -screen-fullscreen 0`, written to `ui_*.png` in the same LocalLow folder |
+| The same in Arabic | add `-masarLang ar` (any run takes it; `-masarLang en` forces English). The shots are `ui_*_ar.png`, and `ui_missing_ar.txt` lists any text still shown in English (it should be empty) |
 
 ## 3. The iPad input probe (native, no Unity)
 

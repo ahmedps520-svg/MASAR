@@ -179,13 +179,13 @@ namespace Masar.Game.Rules
             if (_speeding.Step(dt, speed * 3.6f, LimitKmh))
             {
                 TrafficRules.SpeedingFine(LimitKmh, _speeding.PeakOverKmh, out int mn, out int mx);
-                _speedEvent = Report(Violation.Speeding, $"{speed * 3.6f:F0} km/h in a {LimitKmh} km/h zone", mn, mx);
+                _speedEvent = Report(Violation.Speeding, Loc.F("{0:F0} km/h in a {1} km/h zone", speed * 3.6f, LimitKmh), mn, mx);
             }
             if (_speedEvent != null)
             {
                 // Keep the log entry at the worst moment of the episode
                 TrafficRules.SpeedingFine(_speeding.LimitKmh, _speeding.PeakOverKmh, out int mn, out int mx);
-                _speedEvent.Detail = $"{_speeding.LimitKmh + _speeding.PeakOverKmh:F0} km/h in a {_speeding.LimitKmh:F0} km/h zone";
+                _speedEvent.Detail = Loc.F("{0:F0} km/h in a {1} km/h zone", _speeding.LimitKmh + _speeding.PeakOverKmh, Mathf.RoundToInt(_speeding.LimitKmh));
                 _speedEvent.FineMin = mn; _speedEvent.FineMax = mx;
                 if (!_speeding.Active) _speedEvent = null;
             }
@@ -206,11 +206,11 @@ namespace Masar.Game.Rules
                     red = SignalClock.Get(j.greenTime, j.cycleOffset, group, Time.time) == SignalClock.State.Red;
             }
             StopLineDistance = dist; ApproachRed = red;
-            if (_red.Step(_approach, dist, red)) Report(Violation.RedLight, "Crossed the stop line on red");
+            if (_red.Step(_approach, dist, red)) Report(Violation.RedLight, Loc.T("Crossed the stop line on red"));
 
             // ---- wrong way: only lanes against the car under it, outside junctions
             if (_wrongWay.Step(dt, opposed && !aligned && !nearJunction, speed))
-                Report(Violation.WrongWay, $"{speed * 3.6f:F0} km/h against the direction of the lane");
+                Report(Violation.WrongWay, Loc.F("{0:F0} km/h against the direction of the lane", speed * 3.6f));
 
             // ---- headlights
             if (Time.time >= _nextTunnelCheck)
@@ -221,7 +221,7 @@ namespace Masar.Game.Rules
             var vis = Car.GetComponent<VehicleVisuals>();
             bool need = PoorVisibility || InTunnel;
             if (vis != null && _lights.Step(dt, need && !vis.HeadlightsOn, speed))
-                Report(Violation.NoHeadlights, InTunnel ? "Headlights off in a tunnel" : "Headlights off in poor visibility");
+                Report(Violation.NoHeadlights, InTunnel ? Loc.T("Headlights off in a tunnel") : Loc.T("Headlights off in poor visibility"));
         }
 
         /// <summary>True if the lane leads into a signalized junction (its first connector's junction and phase).</summary>
@@ -248,8 +248,10 @@ namespace Masar.Game.Rules
             float rel = c.relativeVelocity.magnitude;
             if (!_impacts.Classify(kind, id, rel, Time.time, out var vio)) return;
             Debug.Log($"[MASAR] Impact: {c.collider.name}{(c.collider.transform.parent ? " in " + c.collider.transform.parent.name : "")} ({kind}) at {rel:F1} m/s");
-            string what = kind == ImpactClassifier.Kind.Pedestrian ? "a pedestrian" : kind == ImpactClassifier.Kind.Vehicle ? "another car" : "a building or roadside object";
-            Report(vio, $"Hit {what} at {rel * 3.6f:F0} km/h");
+            float kmh = Mathf.Round(rel * 3.6f);
+            Report(vio, kind == ImpactClassifier.Kind.Pedestrian ? Loc.F("Hit a pedestrian at {0} km/h", kmh)
+                      : kind == ImpactClassifier.Kind.Vehicle ? Loc.F("Hit another car at {0} km/h", kmh)
+                      : Loc.F("Hit a building or roadside object at {0} km/h", kmh));
         }
 
         /// <summary>Records a violation; the fine is the rule's unless given (speeding goes by the excess).</summary>
@@ -269,7 +271,7 @@ namespace Masar.Game.Rules
         /// <summary>One line per violation, for the pause menu and the saved drive log.</summary>
         public string Summary()
         {
-            if (Events.Count == 0) return "No traffic violations this drive.";
+            if (Events.Count == 0) return Loc.T("No traffic violations this drive.");
             var sb = new StringBuilder();
             foreach (var e in Events)
             {

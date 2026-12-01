@@ -18,7 +18,7 @@ namespace Masar.Game.UI
             UIKit.Size(holder, height + 38f);
             var comp = holder.gameObject.AddComponent<DiagnosticsButton>();
             comp._up = DiagnosticsUploader.Ensure();
-            var btn = UIKit.Button(holder, "Send diagnostics", () => comp._up.Send(trigger), 28, new Color(0.10f, 0.26f, 0.42f, 0.98f));
+            var btn = UIKit.Button(holder, Loc.T("Send diagnostics"), () => comp._up.Send(trigger), 28, new Color(0.10f, 0.26f, 0.42f, 0.98f));
             UIKit.Size(btn, height);
             comp._label = UIKit.ButtonLabel(btn);
             comp._status = UIKit.Label(holder, comp._up.LastStatus, 20, UIKit.TextDim, TextAnchor.MiddleCenter);
@@ -29,7 +29,7 @@ namespace Masar.Game.UI
         private void OnStatus(string s)
         {
             if (_status) _status.text = s;
-            if (_label) _label.text = _up.Busy ? "Sending…" : "Send diagnostics";
+            if (_label) _label.text = _up.Busy ? Loc.T("Sending…") : Loc.T("Send diagnostics");
         }
 
         private void OnDestroy()

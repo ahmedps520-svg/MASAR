@@ -25,14 +25,14 @@ namespace Masar.Game.UI
             UIKit.Place(knobTrack.rectTransform, new Vector2(0.5f, 0.22f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 14));
             var knob = UIKit.Panel(steerZone.transform, "Knob", new Color(1, 1, 1, 0.35f));
             UIKit.Place(knob.rectTransform, new Vector2(0.5f, 0.22f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(90, 90));
-            var label = UIKit.Label(steerZone.transform, "drag to steer", 22, new Color(1, 1, 1, 0.45f), TextAnchor.MiddleCenter);
+            var label = UIKit.Label(steerZone.transform, Loc.T("drag to steer"), 22, new Color(1, 1, 1, 0.45f), TextAnchor.MiddleCenter);
             UIKit.Place(label.rectTransform, new Vector2(0.5f, 0.22f), new Vector2(0.5f, 0.5f), new Vector2(0, 70), new Vector2(400, 40));
             var steer = steerZone.gameObject.AddComponent<SteerZone>();
             steer.knob = knob.rectTransform;
 
             // Pedals
-            var brake = MakePedal(root, "BRAKE", new Vector2(1, 0), new Vector2(-330, 40), new Color(0.85f, 0.25f, 0.2f, 0.38f), v => TouchInputState.Brake = v);
-            var gas = MakePedal(root, "GAS", new Vector2(1, 0), new Vector2(-40, 40), new Color(0.1f, 0.75f, 0.45f, 0.38f), v => TouchInputState.Throttle = v);
+            var brake = MakePedal(root, Loc.T("BRAKE"), new Vector2(1, 0), new Vector2(-330, 40), new Color(0.85f, 0.25f, 0.2f, 0.38f), v => TouchInputState.Brake = v);
+            var gas = MakePedal(root, Loc.T("GAS"), new Vector2(1, 0), new Vector2(-40, 40), new Color(0.1f, 0.75f, 0.45f, 0.38f), v => TouchInputState.Throttle = v);
             _ = brake; _ = gas;
 
             // Gear selector: direct P/R/N/D (automatic) and +/- (manual sequential)
@@ -42,17 +42,17 @@ namespace Masar.Game.UI
             MakeButton(root, "P", new Vector2(1, 0), new Vector2(-610, 28), () => TouchInputState.RequestSelectPark = true, 104, 100);
             MakeButton(root, "+", new Vector2(1, 0), new Vector2(-726, 352), () => TouchInputState.RequestShiftUp = true, 104, 100);
             MakeButton(root, "-", new Vector2(1, 0), new Vector2(-726, 244), () => TouchInputState.RequestShiftDown = true, 104, 100);
-            var hb = MakeButton(root, "HAND\nBRAKE", new Vector2(1, 0), new Vector2(-726, 28), null, 104, 208);
+            var hb = MakeButton(root, Loc.T("HAND\nBRAKE"), new Vector2(1, 0), new Vector2(-726, 28), null, 104, 208);
             var hold = hb.gameObject.AddComponent<HoldButton>();
             hold.onChange = v => TouchInputState.Handbrake = v ? 1f : 0f;
-            MakeButton(root, "CAM", new Vector2(1, 1), new Vector2(-230, -30), () => TouchInputState.RequestNextCamera = true, 120, 80);
+            MakeButton(root, Loc.T("CAM"), new Vector2(1, 1), new Vector2(-230, -30), () => TouchInputState.RequestNextCamera = true, 120, 80);
             MakeButton(root, "II", new Vector2(1, 1), new Vector2(-90, -30), () => TouchInputState.RequestPause = true, 110, 80);
-            MakeButton(root, "LIGHTS", new Vector2(1, 1), new Vector2(-370, -30), () => TouchInputState.RequestHeadlights = true, 130, 80);
-            MakeButton(root, "RESET", new Vector2(1, 1), new Vector2(-520, -30), () => TouchInputState.RequestReset = true, 130, 80);
+            MakeButton(root, Loc.T("LIGHTS"), new Vector2(1, 1), new Vector2(-370, -30), () => TouchInputState.RequestHeadlights = true, 130, 80);
+            MakeButton(root, Loc.T("RESET"), new Vector2(1, 1), new Vector2(-520, -30), () => TouchInputState.RequestReset = true, 130, 80);
             // Turn indicators and hazards (M5-1), top left
             MakeButton(root, "←", new Vector2(0, 1), new Vector2(140, -30), () => TouchInputState.RequestIndicatorLeft = true, 110, 80);
             MakeButton(root, "→", new Vector2(0, 1), new Vector2(262, -30), () => TouchInputState.RequestIndicatorRight = true, 110, 80);
-            MakeButton(root, "HAZARD", new Vector2(0, 1), new Vector2(414, -30), () => TouchInputState.RequestHazards = true, 140, 80);
+            MakeButton(root, Loc.T("HAZARD"), new Vector2(0, 1), new Vector2(414, -30), () => TouchInputState.RequestHazards = true, 140, 80);
 
             // Look zone (top middle): drag to look around in interior cameras / orbit the chase camera
             var lookZone = UIKit.Panel(root, "LookZone", new Color(1, 1, 1, 0f));

@@ -18,15 +18,15 @@ namespace Masar.Game.UI
             var (root, box) = UIKit.Modal(parent, "CarSelectPanel", new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
             var panel = root.gameObject.AddComponent<CarSelectPanel>();
 
-            var title = UIKit.Label(box.transform, "Choose your car", 44, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var title = UIKit.Label(box.transform, Loc.T("Choose your car"), 44, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.Anchor(title.rectTransform, new Vector2(0, 1), new Vector2(0.7f, 1), new Vector2(40, -96), new Vector2(0, -24));
-            var close = UIKit.Button(box.transform, "Close", () => onClose?.Invoke(), 28);
+            var close = UIKit.Button(box.transform, Loc.T("Close"), () => onClose?.Invoke(), 28);
             UIKit.Place((RectTransform)close.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-36, -26), new Vector2(200, 66));
 
             var catalog = CarCatalog.Instance;
             if (catalog == null || catalog.cars == null || catalog.cars.Length == 0)
             {
-                var none = UIKit.Label(box.transform, "No car catalog in this build. Run the project setup to generate it.", 28, UIKit.Warn, TextAnchor.MiddleCenter);
+                var none = UIKit.Label(box.transform, Loc.T("No car catalog in this build. Run the project setup to generate it."), 28, UIKit.Warn, TextAnchor.MiddleCenter);
                 UIKit.Anchor(none.rectTransform, Vector2.zero, Vector2.one, new Vector2(40, 40), new Vector2(-40, -120));
                 return panel;
             }
@@ -36,7 +36,7 @@ namespace Masar.Game.UI
             UIKit.Anchor(scrollRt, Vector2.zero, Vector2.one, new Vector2(40, 120), new Vector2(-40, -116));
 
             // License credits (CC BY requires them wherever the model is shown)
-            var credits = new System.Text.StringBuilder("Model credits: ");
+            var credits = new System.Text.StringBuilder(Loc.T("Model credits:") + " ");
             bool first = true;
             foreach (var e in catalog.cars)
             {
@@ -56,6 +56,7 @@ namespace Masar.Game.UI
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 3;
             grid.childAlignment = TextAnchor.UpperCenter;
+            if (UIKit.IsRtl(content)) grid.startCorner = GridLayoutGroup.Corner.UpperRight;
             grid.padding = new RectOffset(0, 0, 4, 24);
 
             string current = catalog.FindOrDefault(SettingsStore.Current.selectedCar)?.id;
@@ -72,7 +73,7 @@ namespace Masar.Game.UI
                 {
                     if (locked)
                     {
-                        if (lockNote != null) lockNote.text = "Pass the driving school (theory, yard and road tests) to drive this car.";
+                        if (lockNote != null) lockNote.text = Loc.T("Pass the driving school (theory, yard and road tests) to drive this car.");
                         return;
                     }
                     SettingsStore.Current.selectedCar = entry.id;
@@ -97,6 +98,9 @@ namespace Masar.Game.UI
                 }
 
                 var name = UIKit.Label(card.transform, entry.displayName, 30, UIKit.Text, TextAnchor.UpperLeft, FontStyle.Bold);
+                name.resizeTextForBestFit = true;   // a long name ("Aventador SVJ Mansory twin-turbo") shrinks to its row instead of running into the specs
+                name.resizeTextMinSize = 18; name.resizeTextMaxSize = 30;
+                name.verticalOverflow = VerticalWrapMode.Truncate;
                 UIKit.Anchor(name.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(18, 98), new Vector2(-18, 148));
                 string detail = entry.summary;
                 if (!string.IsNullOrEmpty(entry.warning)) detail += $"\n<color=#FFB833>{entry.warning}</color>";
@@ -111,9 +115,9 @@ namespace Masar.Game.UI
                     var tag = UIKit.Panel(card.transform, "LicenceTag", UIKit.BrandRed);
                     UIKit.Place(tag.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-18, -18), new Vector2(230, 44));
                     tag.raycastTarget = false;
-                    var t = UIKit.Label(tag.transform, "LICENCE NEEDED", 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    var t = UIKit.Label(tag.transform, Loc.T("LICENCE NEEDED"), 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
                     UIKit.Anchor(t.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                    lockNote = UIKit.Label(card.transform, "Needs the MASAR driving licence", 22, UIKit.Warn, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    lockNote = UIKit.Label(card.transform, Loc.T("Needs the MASAR driving licence"), 22, UIKit.Warn, TextAnchor.MiddleCenter, FontStyle.Bold);
                     UIKit.Anchor(lockNote.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(24, -300), new Vector2(-24, -200));
                 }
                 if (selected)
@@ -121,7 +125,7 @@ namespace Masar.Game.UI
                     var tag = UIKit.Panel(card.transform, "SelectedTag", UIKit.Accent);
                     UIKit.Place(tag.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-18, -18), new Vector2(150, 44));
                     tag.raycastTarget = false;
-                    var t = UIKit.Label(tag.transform, "SELECTED", 20, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    var t = UIKit.Label(tag.transform, Loc.T("SELECTED"), 20, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
                     UIKit.Anchor(t.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 }
             }

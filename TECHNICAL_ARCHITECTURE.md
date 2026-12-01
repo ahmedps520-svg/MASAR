@@ -260,9 +260,12 @@ A toggle shows an overlay HUD, and the same data goes to a CSV recorder for soak
 ## 10. UI and localization [Planned beyond the P0 menu]
 
 - **UI Toolkit**, laid out for an 11-inch landscape screen with safe areas.
-- Localization through the Unity Localization package, **English + Arabic**.
-- **[Risk]** Arabic text shaping and right-to-left layout in Unity UI must be prototyped before UI production (Month 2). The candidates are UI Toolkit's own text engine and a vetted open-source shaping library.
-- Typefaces will be openly licensed fonts with Arabic coverage, recorded in ASSET_INVENTORY.md.
+- **English + Arabic, built 2026-12-01.** The UI stayed on code-built uGUI (`UIKit`), so neither the Unity Localization package nor UI Toolkit's text engine was used. Instead:
+  - `Game/Localization/Loc.cs`: the language (Settings, or the device language) and the lookup. Code passes English text through `Loc.T` / `Loc.F`; the Arabic is in `ArabicText.cs`, keyed by the English. A test checks the table against every key in the code.
+  - `Core/Text/ArabicShaper.cs`, `Bidi.cs`, `RtlLayout.cs`: contextual shaping to the Unicode presentation forms, the bidirectional algorithm for one paragraph, and line wrapping in reading order. Pure C#, tested in EditMode.
+  - `Game/UI/MasarText.cs`: every label. Arabic text gets the Arabic font, shaping, wrapping and mirrored alignment; Latin text is untouched.
+  - `UIKit.RtlScope`: menus and dialogs mirror their layout in Arabic; the HUD does not.
+- The typeface is Noto Sans Arabic (SIL OFL 1.1), recorded in ASSET_INVENTORY.md (F001).
 
 ---
 
@@ -321,7 +324,7 @@ See BUILD_INSTRUCTIONS.md. In summary:
 | R3 | We can build and install on the iPad without a Mac at $0 | High | Cloud macOS CI. The Apple Developer Program ($99/yr) is effectively needed for TestFlight (needs approval) |
 | R4 | URP reaches the photoreal target at 60 fps on the M5 | Medium-high | Phase 0 test block measured on the device. Fallback is 40 fps + lower render scale |
 | R5 | A city block fits the memory budget | Medium | Streaming cells + measured `phys_footprint` |
-| R6 | Arabic RTL text quality in Unity UI | Medium | Month 2 UI prototype |
+| R6 | Arabic RTL text quality in Unity UI | Medium | Closed 2026-12-01: own shaping and bidi on uGUI, tested; no mark positioning (KNOWN_ISSUES A1) |
 | R7 | Real-car branding | Legal | Generic vehicles until licensing is resolved |
 | R8 | Saudi traffic rules data accuracy | Medium | Only cite official sources (Ministry of Interior / Moroor, Absher, Saudi Driving School materials). Every figure is cited |
 | R9 | The Windows Unity Profiler can attach to iPad builds over Wi-Fi | Low-medium | Test with the first device build |

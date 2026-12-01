@@ -75,7 +75,7 @@ namespace Masar.Game.School
             e._fp = CarFootprint.FromColliders(car.transform);
             e._seed = request.Seed != 0 ? request.Seed : System.Environment.TickCount;
             vm.Reported += e.OnViolation;
-            e._hud.SetHeader(e.IsTest ? "ROAD TEST" : "ROAD PRACTICE", "Tahlia · Al Rawdah");
+            e._hud.SetHeader(e.IsTest ? Loc.T("ROAD TEST") : Loc.T("ROAD PRACTICE"), Loc.T("Tahlia · Al Rawdah"));
             return e;
         }
 
@@ -90,15 +90,14 @@ namespace Masar.Game.School
         /// <summary>Plans the route and briefs (the QA driver starts at once).</summary>
         public void Open()
         {
-            if (!Plan(Junctions)) { ShowCard("Road test", "No route could be planned from here. Start from the map's start point.", ("Leave", Leave)); return; }
+            if (!Plan(Junctions)) { ShowCard(Loc.T("Road test"), Loc.T("No route could be planned from here. Start from the map's start point."), (Loc.T("Leave"), Leave)); return; }
             if (QaDriver != null) { StartRun(); return; }
             string body = IsTest
-                ? $"Follow my directions. I will tell you where to turn, in good time. If you take a wrong turn, carry on safely: I will find another way, and that is not a fault.\n\n" +
-                  $"Any serious fault (a traffic violation, a collision, not waiting for a pedestrian) fails the test, as do more than {Faults.RoadMaxMinor} minor faults. " +
-                  "Signal before every turn and lane change, keep in your lane, and keep at least two seconds behind the car ahead.\n\n" +
-                  $"<color=#A8AFB8>About {Mathf.Round(_planner.Length(_steps) / 100f) / 10f:F1} km, {_steps.FindAll(s => !s.Silent).Count} junctions. Day, clear weather, the school car. The car is in Park.</color>"
-                : "A practice route with the same directions and marking as the test. The route is drawn on the road, and each fault is explained as it happens.";
-            ShowCard(IsTest ? "Road test" : "Road practice", body, ("Start", StartRun), ("Leave", Leave));
+                ? Loc.T("Follow my directions. I will tell you where to turn, in good time. If you take a wrong turn, carry on safely: I will find another way, and that is not a fault.") + "\n\n" +
+                  Loc.F("Any serious fault (a traffic violation, a collision, not waiting for a pedestrian) fails the test, as do more than {0} minor faults. Signal before every turn and lane change, keep in your lane, and keep at least two seconds behind the car ahead.", Faults.RoadMaxMinor) + "\n\n" +
+                  "<color=#A8AFB8>" + Loc.F("About {0:F1} km, {1} junctions. Day, clear weather, the school car. The car is in Park.", Mathf.Round(_planner.Length(_steps) / 100f) / 10f, _steps.FindAll(s => !s.Silent).Count) + "</color>"
+                : Loc.T("A practice route with the same directions and marking as the test. The route is drawn on the road, and each fault is explained as it happens.");
+            ShowCard(IsTest ? Loc.T("Road test") : Loc.T("Road practice"), body, (Loc.T("Start"), StartRun), (Loc.T("Leave"), Leave));
         }
 
         bool Plan(int junctions)
@@ -125,6 +124,9 @@ namespace Masar.Game.School
         }
 
         static string TurnName(int t) => t == 1 ? "right" : t == 2 ? "left" : t == 3 ? "U-turn" : "straight";
+
+        /// <summary>The move at a junction, in the UI language, for fault details.</summary>
+        static string TurnLabel(int t) => t == 1 ? Loc.T("right turn") : t == 2 ? Loc.T("left turn") : t == 3 ? Loc.T("U-turn") : Loc.T("straight on");
 
         internal void StartRun()
         {
@@ -174,7 +176,7 @@ namespace Masar.Game.School
             if (!_running) return;
             var f = Sheet.Add(k, Now, _car.Body.position, detail, null, severity);
             var info = f.Info;
-            string text = $"{(f.Severity == FaultSeverity.Serious ? "Serious fault" : "Fault")}: {info.Title}{(string.IsNullOrEmpty(detail) ? "" : " · " + detail)}";
+            string text = (f.Severity == FaultSeverity.Serious ? Loc.F("Serious fault: {0}", info.Title) : Loc.F("Fault: {0}", info.Title)) + (string.IsNullOrEmpty(detail) ? "" : " · " + detail);
             if (!IsTest) text += $"\n<size=19>{info.Explanation}</size>";
             _hud.Notice(text, f.Severity == FaultSeverity.Serious ? ExamHud.SeriousColor : ExamHud.MinorColor, IsTest ? 4f : 7f);
             Debug.Log($"[MASAR school] road fault at {Now:F1}s: {f.Severity} {info.Title} {detail}");
@@ -210,10 +212,10 @@ namespace Masar.Game.School
             bool running = _car.Telemetry.EngineRunning;
             if (_engineWasRunning && !running) Fault(FaultKind.Stall, "");
             _engineWasRunning = running;
-            if (Now > MaxMinutes * 60f) End("The test took too long and was stopped.");
+            if (Now > MaxMinutes * 60f) End(Loc.T("The test took too long and was stopped."));
 
             UpdateInstruction(p, speed);
-            _hud.SetStatus($"{ExamHud.Clock(Now)}   ·   minor {Sheet.Minor}   ·   serious {(Sheet.Serious > 0 ? $"<color=#FF6B6B>{Sheet.Serious}</color>" : "0")}");
+            _hud.SetStatus(Loc.F("{0}   ·   minor {1}   ·   serious {2}", ExamHud.Clock(Now), Sheet.Minor, Sheet.Serious > 0 ? $"<color=#FF6B6B>{Sheet.Serious}</color>" : "0"));
             if (_line != null) UpdateLine();
         }
 
@@ -254,7 +256,7 @@ namespace Masar.Game.School
                 _seed += 13;
                 if (Plan(left))
                 {
-                    _hud.Notice("No problem. We will take another way.", ExamHud.GoodColor, 3f);
+                    _hud.Notice(Loc.T("No problem. We will take another way."), ExamHud.GoodColor, 3f);
                     if (_line != null) BuildLine();
                 }
                 _offRoute = 0f;
@@ -272,10 +274,10 @@ namespace Masar.Game.School
             if (last < entered - 6f)
             {
                 bool wrong = _signals.LastOn(-dir) >= entered - 6f;
-                Fault(FaultKind.NoSignalTurn, wrong ? $"signalled the wrong way for the {TurnName(st.Turn)} turn" : $"{TurnName(st.Turn)} turn");
+                Fault(FaultKind.NoSignalTurn, wrong ? Loc.F("signalled the wrong way for the turn ({0})", TurnLabel(st.Turn)) : TurnLabel(st.Turn));
             }
             // Lane discipline: the approach lane the car used must have a connector for this move
-            if (approach >= 0 && !HasMove(approach, st)) Fault(FaultKind.WrongLaneTurn, $"{TurnName(st.Turn)} turn from lane {approach}");
+            if (approach >= 0 && !HasMove(approach, st)) Fault(FaultKind.WrongLaneTurn, Loc.F("{0} from lane {1}", TurnLabel(st.Turn), approach));
         }
 
         bool HasMove(int approach, RouteStep st)
@@ -309,7 +311,7 @@ namespace Masar.Game.School
             bool atStopLine = _vm.StopLineDistance < 15f;   // not at a junction's stop line
             _still = speed < 0.3f && rightmost && !atStopLine ? _still + dt : 0f;
             if (_still < 2f) return;
-            if (_signals.LastOn(1) < Time.time - 12f && !_signals.Hazards && QaDriver == null) Fault(FaultKind.NoSignalTurn, "pulling up on the right");
+            if (_signals.LastOn(1) < Time.time - 12f && !_signals.Hazards && QaDriver == null) Fault(FaultKind.NoSignalTurn, Loc.T("pulling up on the right"));
             End(null);
         }
 
@@ -350,7 +352,7 @@ namespace Masar.Game.School
                 var right = new Vector3(tan.z, 0f, -tan.x);
                 int dir = Vector3.Dot(b - a, right) > 0f ? 1 : -1;
                 if (_signals.LastOn(dir) < Time.time - 5f && !(QaDriver != null))
-                    Fault(FaultKind.NoSignalLaneChange, dir > 0 ? "moved right" : "moved left");
+                    Fault(FaultKind.NoSignalLaneChange, dir > 0 ? Loc.T("moved right") : Loc.T("moved left"));
             }
             _prevLane = lane;
             _prevLaneSeen = Time.time;
@@ -364,7 +366,7 @@ namespace Masar.Game.School
             _straddle = over ? _straddle + dt : 0f;
             if (_straddle > 4f && Time.time > _nextStraddle)
             {
-                Fault(FaultKind.LaneDiscipline, $"{_vm.LaneOffset:F1} m off the middle of the lane for {_straddle:F0} s");
+                Fault(FaultKind.LaneDiscipline, Loc.F("{0:F1} m off the middle of the lane for {1:F0} s", _vm.LaneOffset, _straddle));
                 _nextStraddle = Time.time + 20f;
                 _straddle = 0f;
             }
@@ -379,7 +381,7 @@ namespace Masar.Game.School
             if (frontPast > 0.5f && _vm.StopLineDistance > 0f && ap != _stopLineApproach)
             {
                 _stopLineApproach = ap;
-                Fault(FaultKind.StopLineOverrun, $"the front {frontPast:F1} m over the line");
+                Fault(FaultKind.StopLineOverrun, Loc.F("the front {0:F1} m over the line", frontPast));
             }
         }
 
@@ -401,7 +403,7 @@ namespace Masar.Game.School
             _close = headway < 1f ? _close + dt : 0f;
             if (_close > 3f && Time.time > _nextClose)
             {
-                Fault(FaultKind.FollowingTooClose, $"{headway:F1} s behind the car ahead at {speed * 3.6f:F0} km/h");
+                Fault(FaultKind.FollowingTooClose, Loc.F("{0:F1} s behind the car ahead at {1:F0} km/h", headway, speed * 3.6f));
                 _nextClose = Time.time + 30f;
                 _close = 0f;
             }
@@ -416,7 +418,7 @@ namespace Masar.Game.School
             if (kmh <= lim) _slightCool += dt; else _slightCool = 0f;
             if (_slight > 3f && Time.time > _nextSlight)
             {
-                Fault(FaultKind.SlightSpeeding, $"{kmh:F0} km/h in a {lim} km/h zone");
+                Fault(FaultKind.SlightSpeeding, Loc.F("{0:F0} km/h in a {1} km/h zone", kmh, lim));
                 _nextSlight = Time.time + 1e6f;   // once per episode: re-armed after 10 s within the limit
                 _slight = 0f;
             }
@@ -435,7 +437,7 @@ namespace Masar.Game.School
                 float ahead = Vector3.Dot(d, fwd) - _fp.Front, side = Mathf.Abs(Vector3.Dot(d, right));
                 if (ahead > -0.5f && ahead < 6f && side < _fp.HalfWidth + 1.2f)
                 {
-                    Fault(FaultKind.PedestrianNotWaited, $"{Mathf.Max(0f, ahead):F1} m from a pedestrian on the crossing at {speed * 3.6f:F0} km/h");
+                    Fault(FaultKind.PedestrianNotWaited, Loc.F("{0:F1} m from a pedestrian on the crossing at {1:F0} km/h", Mathf.Max(0f, ahead), speed * 3.6f));
                     _nextPed = Time.time + 8f;
                     return;
                 }
@@ -449,8 +451,8 @@ namespace Masar.Game.School
             if (_pullUp)
             {
                 float past = Vector3.Distance(p, _lastExitPos);
-                if (past >= 40f) _hud.SetInstruction("↘", "Pull up on the right when it is safe");
-                else _hud.SetInstruction("↑", "Follow the road ahead");
+                if (past >= 40f) _hud.SetInstruction("↘", Loc.T("Pull up on the right when it is safe"));
+                else _hud.SetInstruction("↑", Loc.T("Follow the road ahead"));
                 return;
             }
             // The next junction with a choice
@@ -462,7 +464,7 @@ namespace Masar.Game.School
                 if (d < Mathf.Max(90f, speed * 7f)) { _hud.SetInstruction(st.Arrow, st.Instruction(d)); return; }
                 break;
             }
-            _hud.SetInstruction("↑", "Follow the road ahead");
+            _hud.SetInstruction("↑", Loc.T("Follow the road ahead"));
         }
 
         // ------------------------------------------------------------------ the end
@@ -487,14 +489,14 @@ namespace Masar.Game.School
             if (IsTest) licence = SchoolProgress.Record(new SchoolAttempt { stage = SchoolStage.Road, passed = Passed, score = Sheet.Minor, serious = Sheet.Serious, summary = Sheet.Verdict() });
             _car.Simulation.Drivetrain.SetSelector(GearSelector.Park, 0f);
             var body = new StringBuilder();
-            body.Append(Passed ? "<color=#5BE38A>PASSED</color>" : "<color=#FF6B6B>NOT PASSED</color>").Append("   ").Append(stopped ?? Sheet.Verdict()).Append("\n\n");
-            if (Sheet.Items.Count == 0) body.Append("No faults. Well driven.\n");
+            body.Append(Passed ? "<color=#5BE38A>" + Loc.T("PASSED") + "</color>" : "<color=#FF6B6B>" + Loc.T("NOT PASSED") + "</color>").Append("   ").Append(stopped ?? Sheet.Verdict()).Append("\n\n");
+            if (Sheet.Items.Count == 0) body.Append(Loc.T("No faults. Well driven.")).Append('\n');
             foreach (var f in Sheet.Items)
-                body.Append($"{ExamHud.Clock(f.Time)}  {(f.Severity == FaultSeverity.Serious ? "<color=#FF6B6B>SERIOUS</color>" : "<color=#FFC24D>minor</color>")}  {f.Info.Title}{(string.IsNullOrEmpty(f.Detail) ? "" : " · " + f.Detail)}\n<color=#A8AFB8>{f.Info.Explanation} ({f.Info.Source})</color>\n");
-            body.Append($"\n<color=#A8AFB8>{_toldDone} junctions, {ExamHud.Clock(Now)}, {Reroutes} reroute{(Reroutes == 1 ? "" : "s")}.</color>");
-            if (licence) body.Append("\n\n<color=#FEBC5A>All three tests passed: your MASAR licence is ready in the driving school menu.</color>");
-            if (path != null) body.Append($"\n<color=#A8AFB8>Full report: Files > MASAR > school > {System.IO.Path.GetFileName(path)}</color>");
-            ShowCard(IsTest ? "Road test result" : "Practice route finished", body.ToString(), ("Back to the driving school", Leave));
+                body.Append($"{ExamHud.Clock(f.Time)}  {(f.Severity == FaultSeverity.Serious ? "<color=#FF6B6B>" + Loc.T("SERIOUS") + "</color>" : "<color=#FFC24D>" + Loc.T("minor") + "</color>")}  {f.Info.Title}{(string.IsNullOrEmpty(f.Detail) ? "" : " · " + f.Detail)}\n<color=#A8AFB8>{f.Info.Explanation} ({f.Info.Source})</color>\n");
+            body.Append("\n<color=#A8AFB8>").Append(Reroutes == 1 ? Loc.F("{0} junctions, {1}, {2} reroute.", _toldDone, ExamHud.Clock(Now), Reroutes) : Loc.F("{0} junctions, {1}, {2} reroutes.", _toldDone, ExamHud.Clock(Now), Reroutes)).Append("</color>");
+            if (licence) body.Append("\n\n<color=#FEBC5A>").Append(Loc.T("All three tests passed: your MASAR licence is ready in the driving school menu.")).Append("</color>");
+            if (path != null) body.Append("\n<color=#A8AFB8>").Append(Loc.F("Full report: Files > MASAR > school > {0}", System.IO.Path.GetFileName(path))).Append("</color>");
+            ShowCard(IsTest ? Loc.T("Road test result") : Loc.T("Practice route finished"), body.ToString(), (Loc.T("Back to the driving school"), Leave));
         }
 
         // ------------------------------------------------------------------ practice route line

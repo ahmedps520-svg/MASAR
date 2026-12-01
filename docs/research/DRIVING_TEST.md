@@ -61,13 +61,14 @@ Secondary sites (driving-school blogs, practice-test sites, news) describe yard 
   - details that live only in the Executive Regulations, which were not read.
 
   Fines are asked only where the text is clear: Table 8 (speeding), Article 73 (paying within 30 days), Article 71 (late renewal) and Article 62.
-- **Study mode:** one topic at a time. After each answer you see the right one, an explanation and the source.
+- **Study mode:** one topic at a time. After each answer you see the right one, an explanation, the source and the law's own Arabic wording.
+- **In Arabic (2026-12-01):** every question, option and explanation was written in Arabic too (`TheoryBankArabic.cs`), from the law's wording, with the options in the same order. Sources read "نظام المرور، المادة 57؛ الجدول 3". Fines are written "من 150 إلى 300 ريال".
 - **The test:**
   - 20 questions. Each topic's questions are shuffled, and the questions are taken one topic at a time in turn, so all 10 topics are asked. The answers are shuffled too.
   - No feedback until the end.
   - Then the score and a review: wrong answers first, each with the right answer, the rule and the source.
 - **Not in the bank:**
-  - **Traffic-sign questions.** They need the official sign drawings (the Ministry's sign manual was not found), and Saudi signs carry Arabic text that the UI font cannot draw yet.
+  - **Traffic-sign questions.** They need the official sign drawings (the Ministry's sign manual was not found). The Arabic text on the signs is no longer a problem: the UI has an Arabic font since 2026-12-01.
   - **Signal-colour meanings.** These are in the Executive Regulations, which were not read.
 
 ## The yard (M5-3)

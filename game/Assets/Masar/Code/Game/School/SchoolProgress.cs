@@ -115,6 +115,19 @@ namespace Masar.Game.School
             return licence;
         }
 
+        public static string StageName(SchoolStage s) =>
+            s == SchoolStage.Theory ? Loc.T("Theory") : s == SchoolStage.Yard ? Loc.T("Yard") : Loc.T("Road");
+
+        /// <summary>
+        /// An attempt's result for the history list, in the UI language. It is made from the stored numbers, so
+        /// attempts saved in one language read right in the other (the stored summary is the English, for the log).
+        /// </summary>
+        public static string Describe(SchoolAttempt a)
+        {
+            if (a.stage == SchoolStage.Theory) return Loc.F("{0} of {1} right", a.score, TheoryBank.TestLength);
+            return Loc.F("{0} minor · {1} serious", a.score, a.serious);
+        }
+
         /// <summary>Starts over (Settings > Driving school > Reset progress).</summary>
         public static void Reset()
         {

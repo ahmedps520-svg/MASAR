@@ -19,8 +19,18 @@ namespace Masar.Game.School
         public string Explanation;
         /// <summary>Article or violations table of the Traffic Law.</summary>
         public string Source;
-        /// <summary>The law's own wording of the rule (Arabic), for the Arabic UI later.</summary>
+        /// <summary>The law's own wording of the rule (Arabic). Shown under the explanation in both languages.</summary>
         public string LawText;
+        /// <summary>The Arabic of Text, Options (same order) and Explanation, from TheoryBankArabic.</summary>
+        public string TextAr, ExplanationAr;
+        public string[] OptionsAr;
+
+        /// <summary>The question in the UI language.</summary>
+        public string ShownText => Loc.Pick(Text, TextAr);
+        /// <summary>Option i (data order: 0 is right) in the UI language.</summary>
+        public string ShownOption(int i) => Loc.Arabic && OptionsAr != null && i < OptionsAr.Length ? OptionsAr[i] : Options[i];
+        public string ShownExplanation => Loc.Pick(Explanation, ExplanationAr);
+        public string ShownSource => TheoryBank.LocalSource(Source);
     }
 
     /// <summary>
@@ -37,18 +47,35 @@ namespace Masar.Game.School
         {
             switch (t)
             {
-                case TheoryTopic.Licence: return "Licences and documents";
-                case TheoryTopic.RoadRules: return "Rules of the road";
-                case TheoryTopic.Priority: return "Priority and junctions";
-                case TheoryTopic.Lights: return "Lights and visibility";
-                case TheoryTopic.Speed: return "Speed limits";
-                case TheoryTopic.Lanes: return "Lanes and overtaking";
-                case TheoryTopic.Safety: return "Safety in the car";
-                case TheoryTopic.Others: return "Pedestrians, school buses, emergencies";
-                case TheoryTopic.Accidents: return "Accidents";
-                case TheoryTopic.Penalties: return "Fines and penalties";
+                case TheoryTopic.Licence: return Loc.T("Licences and documents");
+                case TheoryTopic.RoadRules: return Loc.T("Rules of the road");
+                case TheoryTopic.Priority: return Loc.T("Priority and junctions");
+                case TheoryTopic.Lights: return Loc.T("Lights and visibility");
+                case TheoryTopic.Speed: return Loc.T("Speed limits");
+                case TheoryTopic.Lanes: return Loc.T("Lanes and overtaking");
+                case TheoryTopic.Safety: return Loc.T("Safety in the car");
+                case TheoryTopic.Others: return Loc.T("Pedestrians, school buses, emergencies");
+                case TheoryTopic.Accidents: return Loc.T("Accidents");
+                case TheoryTopic.Penalties: return Loc.T("Fines and penalties");
                 default: return t.ToString();
             }
+        }
+
+        static TheoryBank()
+        {
+            foreach (var q in All)
+            {
+                if (!TheoryBankArabic.ById.TryGetValue(q.Id, out var ar)) continue;
+                q.TextAr = ar.Text; q.OptionsAr = ar.Options; q.ExplanationAr = ar.Explanation;
+            }
+        }
+
+        /// <summary>A source line in the UI language: "Traffic Law, Article 57; Table 3" becomes "نظام المرور، المادة 57؛ الجدول 3".</summary>
+        public static string LocalSource(string source)
+        {
+            if (!Loc.Arabic || string.IsNullOrEmpty(source)) return source;
+            return source.Replace("Traffic Law, ", "نظام المرور، ").Replace("Article ", "المادة ").Replace("Table ", "الجدول ")
+                .Replace("(as amended)", "(بعد التعديل)").Replace("(M/", "(م/").Replace("; ", "؛ ");
         }
 
         static TheoryQuestion Q(string id, TheoryTopic topic, string text, string[] options, string explanation, string source, string law) =>
@@ -567,7 +594,8 @@ namespace Masar.Game.School
             /// <summary>Shown index chosen, -1 = not answered.</summary>
             public int Chosen = -1;
 
-            public string Shown(int i) => Question.Options[Order[i]];
+            /// <summary>The option shown in place i, in the UI language.</summary>
+            public string Shown(int i) => Question.ShownOption(Order[i]);
             public int CorrectShown => Array.IndexOf(Order, 0);
             public bool Answered => Chosen >= 0;
             public bool Correct => Chosen >= 0 && Order[Chosen] == 0;

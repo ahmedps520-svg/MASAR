@@ -53,7 +53,7 @@ namespace Masar.Game.UI
                 UIKit.Place(_logo, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(380f, 380f));
             }
 
-            var word = UIKit.Label(content, "M A S A R", 108, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var word = UIKit.Label(content, Loc.Arabic ? Loc.T("MASAR") : "M A S A R", 108, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             _word = word.rectTransform;
             UIKit.Place(_word, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -170f), new Vector2(1200f, 130f));
             _wordGroup = word.gameObject.AddComponent<CanvasGroup>();
@@ -65,7 +65,7 @@ namespace Masar.Game.UI
             var stripe = UIKit.KerbStripe(_stripeMask, 10, 44f, 12f);
             UIKit.Place(stripe, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440f, 12f));
 
-            var tag = UIKit.Label(content, "JEDDAH  DRIVING  SIMULATOR", 28, UIKit.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var tag = UIKit.Label(content, Loc.Arabic ? Loc.T("JEDDAH DRIVING SIMULATOR") : "JEDDAH  DRIVING  SIMULATOR", 28, UIKit.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(tag.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -300f), new Vector2(1200f, 44f));
             _tagGroup = tag.gameObject.AddComponent<CanvasGroup>();
             Apply();
