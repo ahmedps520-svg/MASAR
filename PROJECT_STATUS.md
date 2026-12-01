@@ -1,6 +1,6 @@
 # MASAR: Project Status
 
-**Phase:** Month 5, driving school (TestFlight build 38), then the Arabic UI (2026-12-01) · **Last updated:** 2026-12-01 · **Gate 0:** the iPad runs it (TestFlight); device performance numbers still to capture
+**Phase:** Month 5, driving school (TestFlight build 38), then the Arabic UI (2026-12-01, TestFlight build 40) · **Last updated:** 2026-12-01 · **Gate 0:** the iPad runs it (TestFlight); device performance numbers still to capture
 
 ## Summary
 
